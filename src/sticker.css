@@ -1,0 +1,21 @@
+.sticker-builder { max-width: 650px; padding-block: 40px 70px }
+.return { font-weight: 650; font-size: 15px }
+.return:hover { text-decoration: underline }
+.sticker-builder h1 { font-size: clamp(40px, 7vw, 60px); margin: 38px 0 16px }
+.sticker-builder fieldset { padding: 0; margin: 24px 0; border: 0; display: flex; flex-wrap: wrap; gap: 8px 22px }
+.sticker-builder legend, .site-input { font-weight: 700; padding: 0 0 8px }
+.sticker-builder label { cursor: pointer }
+.sticker-builder input[type=radio] { accent-color: var(--ink); margin: 0 4px 0 0 }
+#site { display: block; width: 100%; border: 1px solid #8b887c; border-radius: 5px; padding: 12px; margin-top: 8px; font-weight: 400 }
+.sticker-builder .preview { margin-top: 30px; background: white; box-shadow: 0 4px 30px #40290a1a }
+#destination { margin: 14px 0 22px; overflow-wrap: anywhere; font-size: 15px }
+.sticker-builder .button:disabled { opacity: .45; cursor: default }
+.specs { margin-top: 22px; font-size: 14px }
+.sheet { display: none }
+@page { size: letter; margin: 0 }
+@media print {
+  :root { background: white }
+  .sticker-builder { display: none }
+  .sheet { display: grid; grid-template-columns: repeat(2, 3in); gap: .2in; width: 6.2in; margin: 0 auto; padding-top: 1.35in }
+  .sheet img { width: 3in; height: 1.5in; outline: .5pt dashed #bbb }
+}

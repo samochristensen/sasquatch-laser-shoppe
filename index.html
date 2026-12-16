@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#131411">
+    <title>Sasquatch Laser Shoppe | Custom Laser Engraving in Utah</title>
+    <link rel="canonical" href="https://sasquatchlaser.com/">
+    <meta name="description" content="Explore custom laser engraving by Tyler Morrison in Utah. Ask about personalized gifts, an additional memorial keepsake, or live engraving at your event.">
+    <link rel="icon" type="image/png" href="images/mark.png">
+    <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="./src/style.css">
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body id="home">
+    <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+      <symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="m3 6 9 7 9-7"/></symbol>
+      <symbol id="phone" viewBox="0 0 24 24"><path d="M6 2H4a2 2 0 0 0-2 2c.5 9 9 17.5 18 18a2 2 0 0 0 2-2v-2.5a2 2 0 0 0-1.6-2l-3.1-.8a2 2 0 0 0-2 .5l-1.7 1.7a16 16 0 0 1-6.5-6.5l1.7-1.7a2 2 0 0 0 .5-2L8 3.5A2 2 0 0 0 6 2Z"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+      <symbol id="spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0C13.6 9 15 10.4 24 12 15 13.6 13.6 15 12 24 10.4 15 9 13.6 0 12 9 10.4 10.4 9 12 0Z"/></symbol>
+    </svg>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="#home" aria-label="Sasquatch Laser Shoppe home">
+          <img src="images/mark.png" alt="" width="60" height="60">
+          <span>Sasquatch <small>Laser Shoppe</small></span>
+        </a>
+        <nav id="navigation" aria-label="Main">
+          <a href="#home" aria-current="location">Home</a>
+          <a href="#work">Our Work</a>
+          <a href="#memorials">Memorials</a>
+          <a href="#events">Live Events</a>
+          <a href="#about">About</a>
+        </nav>
+        <a class="button gold header-cta" href="#contact">Get in Touch <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+        <button type="button" class="menu" aria-expanded="false" aria-controls="navigation" aria-label="Open navigation">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero dark" aria-labelledby="hero-title">
+        <img class="hero-art" src="./images/hero.webp" width="1984" height="794" alt="Illustration of a laser engraving a Sasquatch and pine trees into wood" fetchpriority="high">
+        <div class="wrap hero-inner">
+          <div class="location">
+            <svg viewBox="0 0 84 32" fill="currentColor" aria-hidden="true">
+              <path d="m0 29 14-12 3 1 9-9 5 4L43 1l10 12 3-2 6 7 6-5 16 16-16-12-2 7-6-3-4-6-1 5-8-9 4 10-8-15-5 8-3 1-9 11 2-6-8 4-4-3Zm26-16-6 8 6-4 2 1 2-2Z"/>
+              <path d="m22 30 12-11 2-1 5-6-6 12 4-2-4 6 9-13 8 14-7-7 2 6-4-3-2 4-5 1-7-3-7 3Zm30-9 10 7-6-2 2 4Z"/>
+            </svg>
+            Handcrafted in Utah
+          </div>
+          <h1 id="hero-title">Custom Laser<br><span>Engraving</span></h1>
+          <p>Personalized gifts, memorial keepsakes, and live event engraving by Tyler Morrison.</p>
+          <div class="actions">
+            <a class="button gold" href="#contact">Start a Project <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="button outline" href="#work">View Our Work <svg class="icon down" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap portfolio" id="work" aria-labelledby="work-title">
+        <div class="work-heading">
+          <h2 id="work-title">Our Work</h2>
+          <div class="filters" role="group" aria-label="Filter work">
+            <button data-filter="all" aria-pressed="true">All Work</button>
+            <button data-filter="memorial" aria-pressed="false">Memorials</button>
+            <button data-filter="gift" aria-pressed="false">Custom Gifts</button>
+            <button data-filter="event" aria-pressed="false">Live Events</button>
+          </div>
+        </div>
+        <div class="projects"></div>
+        <p class="sr-only" id="filter-summary" role="status"></p>
+        <p class="photo-note">These illustrations are based on Tyler’s work. Select a project for details and original photos where available.</p>
+        <noscript>See the memorial gifts below, or <a href="mailto:sasquatchlaser@gmail.com">email Tyler</a> for more examples.</noscript>
+      </section>
+
+      <section id="memorials" class="memorials dark" aria-labelledby="memorials-title">
+        <div class="wrap split">
+          <div class="story">
+            <span class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#spark"/></svg> Memorial keepsakes</span>
+            <h2 id="memorials-title">Received a<br>memorial gift?</h2>
+            <p>If a funeral home gave you one of my pieces, I can help you make another for a family member or create something different with the same handwriting, fingerprint, or design.</p>
+            <p>A short description of your gift is enough to get started. You can also attach a photo in your email.</p>
+            <div class="actions">
+              <a href="#contact" data-inquiry="copy" class="button gold">Request Another <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+              <a href="#contact" data-inquiry="memorial" class="text-link">Create a new keepsake <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
+            </div>
+            <p class="director">Are you a funeral director? <a href="#contact" data-inquiry="director">Ask about family gifts</a></p>
+          </div>
+          <figure class="snapshots">
+            <div>
+              <button type="button" data-project="journals" aria-haspopup="dialog"><img loading="lazy" src="./images/originals/journals.png" width="222" height="221" alt="Blue and green journals with engraved leatherette patches"></button>
+              <button type="button" data-project="frames" aria-haspopup="dialog"><img loading="lazy" src="./images/originals/frames.png" width="249" height="225" alt="Three frames showing a child's footprints and fingerprints"></button>
+              <button type="button" data-project="coin" aria-haspopup="dialog"><img loading="lazy" src="./images/originals/coin.png" width="140" height="142" alt="A brass memorial coin with an engraved initial"></button>
+              <button type="button" data-project="opener" aria-haspopup="dialog"><img loading="lazy" src="./images/originals/opener.png" width="222" height="229" alt="A brass bottle opener engraved in memory of Richard"></button>
+            </div>
+            <figcaption>Shop photos · Select a keepsake for details</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="events" class="wrap split events" aria-labelledby="events-title">
+        <img class="event-photo" src="./images/events.webp" width="1200" height="900" alt="Illustration of a guest receiving a personalized ornament at a holiday party" loading="lazy">
+        <div class="story">
+          <span class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#spark"/></svg> On-site engraving</span>
+          <h2 id="events-title">Live Events</h2>
+          <p>I bring my fiber laser to your event so guests can watch their own piece take shape and bring it home that day.</p>
+          <p>I’ve personalized Christmas ornaments at a holiday party and engraved jewelry for a girls’ volleyball team. What would your guests like to take home?</p>
+          <a href="#contact" class="button ink" data-inquiry="event">Ask About Your Event <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </section>
+
+      <section id="about" class="contact dark" aria-labelledby="about-title">
+        <div class="wrap split">
+          <div class="story">
+            <span class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#spark"/></svg> Behind the shoppe</span>
+            <h2 id="about-title">Hi, I’m Tyler.</h2>
+            <p>I run Sasquatch Laser Shoppe here in Utah. A handwritten recipe, a sketch, or even a few words about someone you love can be the start of a project.</p>
+            <p>Tell me what you have in mind and I’ll help you choose a material, work out the design, and get a price.</p>
+            <address>
+              <a href="mailto:sasquatchlaser@gmail.com"><svg class="icon" aria-hidden="true"><use href="#mail"/></svg>sasquatchlaser@gmail.com</a>
+              <a href="tel:+18012316182"><svg class="icon" aria-hidden="true"><use href="#phone"/></svg>801-231-6182</a>
+            </address>
+          </div>
+          <form id="contact" aria-labelledby="contact-title">
+            <h2 id="contact-title">Get in Touch</h2>
+            <label for="topic">What can I help with?</label>
+            <select id="topic">
+              <option value="gift">A custom engraving</option>
+              <option value="copy">Another copy of a memorial gift</option>
+              <option value="memorial">A new memorial keepsake</option>
+              <option value="director">Memorial gifts for a funeral home</option>
+              <option value="event">Live engraving at an event</option>
+            </select>
+            <label for="details">Project details</label>
+            <textarea id="details" rows="4" maxlength="600" required placeholder="What would you like engraved? Include a quantity and date if you know them."></textarea>
+            <div class="actions">
+              <button type="submit" class="button gold">Open Email Draft <svg class="icon" aria-hidden="true"><use href="#mail"/></svg></button>
+              <button type="button" class="text-link" id="copy-message">Copy message</button>
+            </div>
+            <p class="form-help" role="status">Review and send from your email app, or copy your message and email <a href="mailto:sasquatchlaser@gmail.com">sasquatchlaser@gmail.com</a>.</p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="dark">
+      <div class="wrap">
+        <a class="brand" href="#home" aria-label="Sasquatch Laser Shoppe home">
+          <img src="images/mark.png" alt="" width="60" height="60" loading="lazy">
+          <span>Sasquatch <small>Laser Shoppe</small></span>
+        </a>
+        <p>© <span id="year"></span> Sasquatch Laser Shoppe</p>
+        <a class="text-link" href="#home">Back to top <svg class="icon up" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </footer>
+
+    <dialog id="project" aria-labelledby="project-title">
+      <button class="close" aria-label="Close project"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+      <figure><img alt=""><figcaption></figcaption></figure>
+      <div class="project-story">
+        <span class="eyebrow"></span>
+        <h2 id="project-title"></h2>
+        <p></p>
+        <a class="button ink" href="#contact">Ask About This <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </dialog>
+  </body>
+</html>

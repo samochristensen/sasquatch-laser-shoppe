@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Packaging Stickers | Sasquatch Laser Shoppe</title>
+    <link rel="icon" href="images/mark.png">
+    <link rel="stylesheet" href="./src/style.css">
+    <link rel="stylesheet" href="./src/sticker.css">
+    <script type="module" src="./src/sticker.js"></script>
+  </head>
+  <body>
+    <main class="sticker-builder wrap">
+      <a href="./" class="return">← Back to the shoppe</a>
+      <h1>Packaging stickers</h1>
+      <p>Choose where the code will take families. Test it with your phone before printing.</p>
+      <fieldset>
+        <legend>When scanned</legend>
+        <label><input type="radio" name="target" value="site"> Visit the memorial page</label>
+        <label><input type="radio" name="target" value="email" checked> Email Tyler</label>
+      </fieldset>
+      <label class="site-input" hidden>Published website address
+        <input id="site" type="url" placeholder="https://your-domain.com/" autocomplete="url">
+      </label>
+      <div class="preview"><img alt="Memorial packaging sticker" id="label" width="900" height="450" hidden></div>
+      <p id="destination" role="status"></p>
+      <div class="actions">
+        <button id="save" class="button ink" disabled>Download PNG</button>
+        <button id="print" class="button gold" disabled>Print a sheet of 10</button>
+      </div>
+      <p class="specs">Each label is 3 × 1½ inches. Print at actual size on US Letter sticker paper with browser headers and footers turned off. The PNG is 900 × 450 pixels.</p>
+    </main>
+    <div class="sheet" aria-hidden="true"></div>
+  </body>
+</html>

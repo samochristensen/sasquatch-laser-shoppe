@@ -1,19 +1,9 @@
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { shopServer } from './mcp.js'
+import { toNodeHandler } from '@modelcontextprotocol/node'
+import { shopHandler } from './mcp.js'
 import { api, apiError, ShopError } from './api.js'
 import { openStore } from './store.js'
-
-function mcpHandler(store) {
-  return async (req, res) => {
-    const server = shopServer(store, res.locals.origin)
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
-    res.on('close', () => server.close())
-    await server.connect(transport)
-    await transport.handleRequest(req, res, req.body)
-  }
-}
 
 export function createShop({
   file = process.env.SHOP_DB || '.shop-data/shop.sqlite',
@@ -39,7 +29,10 @@ export function createShop({
     message: { error: 'Too many requests. Please try again in a minute.' },
   }))
   app.use(express.json({ limit: '64kb' }))
-  app.post('/mcp', mcpHandler(store))
+  app.post('/mcp', (req, res) => {
+    const handle = toNodeHandler(shopHandler(store, res.locals.origin))
+    return handle(req, res, req.body)
+  })
   app.all('/mcp', (req, res) => res.set('Allow', 'POST').sendStatus(405))
 
   app.use('/api', async (req, res) => {

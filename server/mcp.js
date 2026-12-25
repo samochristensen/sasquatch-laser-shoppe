@@ -1,4 +1,4 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import { constraints, designIssue, designSchema, productId } from './design.js'
 import { ShopError } from './api.js'
@@ -18,8 +18,15 @@ function execute(action) {
   }
 }
 
-export function shopServer(store, origin) {
-  const server = new McpServer({ name: 'sasquatch-laser-shoppe', version: '1.0.0' }, {
+// Let one SDK negotiate discovery and dispatch tools for both protocol generations.
+export function shopHandler(store, origin) {
+  return createMcpHandler(() => shopServer(store, origin), {
+    legacy: 'stateless', maxRequestBodySize: 64 * 1024,
+  })
+}
+
+function shopServer(store, origin) {
+  const server = new McpServer({ name: 'sasquatch-laser-shoppe', title: 'Sasquatch Laser Shoppe', version: '1.1.0' }, {
     instructions: 'Start with get_constraints. You create the artwork. Show the customer their preview and ask for approval before adding it to their private cart. Never collect payment. The customer sends the quote request on the site.',
     maxToolInputElements: 30000,
   })

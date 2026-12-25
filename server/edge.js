@@ -1,5 +1,4 @@
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
-import { shopServer } from './mcp.js'
+import { shopHandler } from './mcp.js'
 import { api, apiError, ShopError } from './api.js'
 import { d1Store } from './d1.js'
 
@@ -8,7 +7,7 @@ const headers = {
   'Cache-Control': 'no-store',
   'Access-Control-Allow-Origin': studio,
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
-  'Access-Control-Allow-Headers': 'authorization, content-type, mcp-protocol-version, mcp-session-id',
+  'Access-Control-Allow-Headers': 'authorization, content-type, mcp-protocol-version, mcp-session-id, mcp-method, mcp-name',
   'Access-Control-Max-Age': '600',
   'X-Content-Type-Options': 'nosniff',
 }
@@ -66,26 +65,10 @@ export async function serveShop(req, env) {
     const service = url.origin + '/design'
     if (path === '/mcp') {
       if (req.method !== 'POST') return new Response(null, { status: 405, headers: { ...headers, Allow: 'POST' } })
-      const server = shopServer(store, studio)
-      const transport = new WebStandardStreamableHTTPServerTransport({
-        sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: maxSize,
-      })
-      await server.connect(transport)
-      try {
-        const message = await body(req)
-        if (message?.jsonrpc === '2.0' && message.method === 'server/discover') {
-          return Response.json({ jsonrpc: '2.0', id: message.id, result: {
-            supportedVersions: ['2026-07-28'], capabilities: { tools: {} },
-            serverInfo: { name: 'sasquatch-laser-shoppe', version: '1.0.0' },
-          } }, { headers })
-        }
-        const response = await transport.handleRequest(req, { parsedBody: message })
-        const combined = new Headers(response.headers)
-        for (const [name, value] of Object.entries(headers)) combined.set(name, value)
-        return new Response(response.body, { status: response.status, headers: combined })
-      } finally {
-        await server.close()
-      }
+      const response = await shopHandler(store, studio).fetch(req)
+      const combined = new Headers(response.headers)
+      for (const [name, value] of Object.entries(headers)) combined.set(name, value)
+      return new Response(response.body, { status: response.status, headers: combined })
     }
     if (!path.startsWith('/api/')) throw new ShopError('Unknown shop endpoint.', 404)
     const data = await api(store, {

@@ -4,7 +4,8 @@ Tyler Morrison’s engraving portfolio and agent-assisted Design Studio. The ori
 
 ## Live shop
 
-- [Open Design Studio](https://sasquatchlaser.com/studio.html) to choose a product and copy a starter prompt.
+- [Open Design Studio](https://sasquatchlaser.com/studio.html) to choose a product and start a design.
+- [Add the shop to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Sasquatch%20Laser%20Shoppe&connectorUrl=https%3A%2F%2Fsasquatchlaser.com%2Fmcp). The setup link contains only the public name and URL.
 - Connect an agent using Streamable HTTP at `https://sasquatchlaser.com/mcp`. No API key is needed. This endpoint accepts MCP POST requests. Opening it in a browser sends a GET and returns HTTP 405.
 - [Open the quote inbox](https://sasquatchlaser.com/requests.html) with the private production key. Keep that key out of agent settings, chat and GitHub.
 
@@ -15,18 +16,18 @@ Use Node 22.13+ (24 recommended) and npm. Run `npm ci`, then `npm run dev`. Open
 - `npm run build` generates the static files in `dist/`.
 - `npm run preview` serves the last build with the shop API locally.
 - `npm start` serves the built site and service on `http://127.0.0.1:3000` by default.
-- `npm test` builds and tests in installed Google Chrome with a separate in-memory shop. It checks the original site and QR codes, the official MCP client, mobile setup, approvals, private carts, conflicting edits, quotes and owner access. A temporary database tests restarts. No email is sent.
+- `npm test` builds and tests in installed Google Chrome with a separate in-memory shop. It checks the original site and QR codes, both MCP protocol generations, mobile setup, approvals, private carts, conflicting edits, quotes and owner access. A temporary database tests restarts. The Claude navigation test intercepts outbound links locally.
 
 ## Design with an agent
 
-1. Open `/studio.html`, choose a piece and material, and select **Connect your agent**. Copy the server URL into an MCP client that supports Streamable HTTP. A local URL works with an agent on that machine. A hosted agent needs a reachable HTTPS service.
-2. Copy the starter prompt into the chat and describe the idea. The customer’s agent draws the design. Studio samples are illustrations.
+1. Choose a piece and material in the studio. For first-time Claude setup, select **Add to Claude** → **Continue** → **Confirm and add** → **Connect**. Return to the studio. For another app, select **ChatGPT & other agents** and copy the MCP URL into that app’s custom server settings.
+2. Select **Start in Claude** or copy the starter prompt for your agent. Add your idea in the chat. The customer’s agent draws the design. Studio samples are illustrations.
 3. Review the private preview and confirm in chat. The agent adds the approved version to a cart and returns a private link. To group several pieces, ask it to reuse the cart in the same conversation.
 4. Open the cart link, adjust quantities and send the quote request. This locks the cart and puts the request in Tyler’s inbox. There is no automatic email, charge or production order.
 
 ### MCP tools
 
-Use the URL shown in the studio. Local development serves `/mcp`, for example `http://127.0.0.1:3000/mcp` after `npm start`. Production uses the full HTTPS endpoint above.
+Local development serves `/mcp`, for example `http://127.0.0.1:3000/mcp` after `npm start`. Use the manual setup dialog for local clients. The Claude shortcut always points to the public shop. The server uses the official SDK's stateless HTTP handler for both the 2026-07-28 `server/discover` exchange and older `initialize` clients.
 
 | Tool | Purpose |
 | --- | --- |

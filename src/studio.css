@@ -66,10 +66,15 @@ dd { margin: 4px 0 0; font-weight: 750; font-size: 18px }
 .limits summary { cursor: pointer; padding: 14px 0; font-weight: 700 }
 .limits span { font-weight: 500; margin-left: 5px; color: var(--muted) }
 .limits p { color: var(--muted) }
-#connect, .panel .button { width: 100% }
-#connect { font-size: 17px; min-height: 56px }
-#connect .icon:last-child { margin-left: auto }
-#availability { font-size: 13px }
+.agent-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 14px }
+.agent-actions .button, .panel .button { width: 100% }
+.agent-actions .button { font-size: 17px; min-height: 54px }
+.agent-actions .outbound { margin-left: auto; rotate: -45deg }
+.agent-actions .underlink { font-size: 14px; min-height: 44px }
+#claude-hint { width: 100%; margin-top: 10px; text-wrap: balance }
+#claude-hint strong { white-space: nowrap }
+#specs .specs { margin-top: 8px }
+#availability { font-size: 13px; margin-top: 0 }
 dialog[open] { display: block; width: min(540px, 92%); padding: 36px; overflow-wrap: anywhere }
 dialog h2 { margin: 0 24px 16px 0 }
 dialog ol { padding-left: 20px; line-height: 1.55 }
@@ -162,7 +167,10 @@ textarea::placeholder { color: #747165 }
   #pieces .icon { width: 31px; height: 31px }
   #pieces button[aria-pressed=true]::after { width: 14px; line-height: 14px; font-size: 10px; top: 4px; right: 4px }
   #pieces, #materials { margin-bottom: 18px }
-  #connect { font-size: 16px; min-height: 50px }
+  .agent-actions .button { font-size: 16px; min-height: 50px }
+  .agent-actions { justify-content: center; column-gap: 20px }
+  .agent-actions .underlink { font-size: 13px }
+  #claude-hint { font-size: 13px }
   .specs { margin-top: 12px }
   dd { font-size: 16px }
   dialog[open] { padding: 28px 20px }

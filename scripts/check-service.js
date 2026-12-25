@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { Client as CurrentClient, StreamableHTTPClientTransport as CurrentTransport } from '@modelcontextprotocol/client'
 
 const service = process.argv[2]
 const domain = 'https://sasquatchlaser.com'
@@ -33,6 +34,20 @@ const options = await fetch(service + '/api/cart', {
 assert.ok(options.ok)
 assert.match(options.headers.get('access-control-allow-methods'), /PATCH/)
 await api('requests', null, 'GET', undefined, 401)
+// SDK defaults can still select initialize, silently missing broken server/discover paths.
+const current = new CurrentClient({ name: 'shop-discovery-check', version: '1.0.0' }, {
+  versionNegotiation: { mode: { pin: '2026-07-28' } },
+})
+try {
+  await current.connect(new CurrentTransport(new URL(mcp)))
+  assert.equal(current.getProtocolEra(), 'modern')
+  assert.deepEqual((await current.listTools()).tools.map(t => t.name), ['get_constraints', 'preview_design', 'submit_design'])
+  const limits = await current.callTool({ name: 'get_constraints', arguments: {} })
+  assert.equal(limits.structuredContent.provisional, true)
+  console.log('Modern discovery, tool list and constraints verified.')
+} finally {
+  await current.close()
+}
 const client = new Client({ name: 'shop-deployment-check', version: '1.0.0' })
 async function tool(name, args, error = false) {
   const response = await client.callTool({ name, arguments: args })

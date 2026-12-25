@@ -11,6 +11,34 @@ let currentCart
 let selected = { product: 'cutting_board', material: 'maple' }
 let routeId = 0
 
+// Claude fetches the server remotely. Never send it a local preview URL or any private fragment.
+const addClaude = $('#claude-add')
+const startClaude = $('#claude-start')
+const install = new URL('https://claude.ai/customize/connectors')
+install.searchParams.set('modal', 'add-custom-connector')
+install.searchParams.set('connectorName', 'Sasquatch Laser Shoppe')
+install.searchParams.set('connectorUrl', 'https://sasquatchlaser.com/mcp')
+addClaude.href = install.href
+
+// Opening another tab does not tell us if the customer finished setup.
+function offerChat(setup) {
+  $('#claude-hint').textContent = setup
+    ? 'Finish setup in Claude with Connect, then come back to start your design.'
+    : 'Your piece and material are in the starter message. Add your idea in Claude.'
+  if (startClaude.classList.contains('button')) return
+  $('#agents').prepend(startClaude)
+  startClaude.className = 'button gold'
+  addClaude.className = 'underlink'
+  addClaude.textContent = 'Add to Claude ↗'
+  $('#claude-hint').after(addClaude)
+}
+addClaude.addEventListener('click', () => offerChat(true))
+startClaude.addEventListener('click', () => {
+  offerChat()
+  try { localStorage.setItem('sasquatch.preferClaude', '1') } catch { /* Optional preference. */ }
+})
+try { if (localStorage.getItem('sasquatch.preferClaude')) offerChat() } catch { /* Private browsing. */ }
+
 function select(product, material) {
   const p = products[product]
   const preference = 'sasquatch.material.' + product
@@ -37,7 +65,10 @@ function select(product, material) {
   $('#reference img').src = './images/' + p.reference
   $('#reference img').alt = p.caption
   $('#reference p').textContent = p.caption
-  $('#prompt').value = `Use Sasquatch Laser Shoppe’s get_constraints to design ${product === 'earrings' ? 'a pair of matching' : 'a'} ${material} ${p.name.toLowerCase()}. Ask about my idea, draw the engraving and show me the preview_design link. Wait for my explicit approval before submit_design. Then give me my private cart link.`
+  const piece = `${product === 'earrings' ? 'a pair of matching' : 'a'} ${material} ${p.name.toLowerCase()}`
+  const prompt = `Help me design ${piece} with Sasquatch Laser Shoppe. Use get_constraints for ${product} and ask about my idea. Draw the artwork yourself and show me the private preview_design link. Make any revisions I request. Wait for my explicit approval of the exact preview before submit_design, then share my private cart link. If you cannot access the shop tools, help me enable the connector first.`
+  $('#prompt').value = prompt
+  startClaude.href = 'https://claude.ai/new?q=' + encodeURIComponent(prompt)
 }
 
 for (const [id, p] of Object.entries(products)) {
@@ -89,7 +120,7 @@ agentEndpoint().then(mcp => {
   $('#local').hidden = !mcp.startsWith('http://')
   $('#connect').disabled = false
 }).catch(() => {
-  $('#connect').textContent = 'Agent connection unavailable'
+  $('#connect').textContent = 'Manual setup unavailable'
   $('#availability').innerHTML = 'You can still explore samples or <a href="./#contact">ask Tyler about a design</a>.'
 })
 

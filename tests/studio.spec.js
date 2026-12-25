@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { Client as CurrentClient, StreamableHTTPClientTransport as CurrentTransport } from '@modelcontextprotocol/client'
 import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -58,6 +59,59 @@ test('studio setup retains material and offers the running endpoint on mobile', 
   expect(await page.evaluate(() => window.copied)).toContain('brass necklace')
   expect(await page.evaluate(() => window.copied)).toContain('explicit approval')
   expect(errors).toEqual([])
+})
+
+test('Claude setup and returning design links need no manual URL or prompt entry', async ({ page, context }) => {
+  // Keep this test entirely local, including the two external navigation targets.
+  await context.route('https://claude.ai/**', route => route.fulfill({ contentType: 'text/html', body: 'test' }))
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/studio.html#earrings')
+  await page.getByRole('button', { name: 'Brass' }).click()
+  const open = async id => {
+    const popup = page.waitForEvent('popup')
+    await page.locator(id).click()
+    const tab = await popup
+    await tab.waitForLoadState()
+    const url = new URL(tab.url())
+    expect(url.origin).toBe('https://claude.ai')
+    await tab.close()
+    return url
+  }
+  const setup = await open('#claude-add')
+  expect(setup.pathname).toBe('/customize/connectors')
+  expect(Object.fromEntries(setup.searchParams)).toEqual({
+    modal: 'add-custom-connector', connectorName: 'Sasquatch Laser Shoppe', connectorUrl: 'https://sasquatchlaser.com/mcp',
+  })
+  await expect(page.locator('#agents .gold')).toHaveText('Start in Claude ↗')
+  await expect(page.locator('#claude-add')).toBeVisible()
+  const chat = await open('#claude-start')
+  expect(chat.pathname).toBe('/new')
+  const prompt = chat.searchParams.get('q')
+  expect(prompt).toContain('matching brass earrings')
+  for (const phrase of ['get_constraints', 'preview_design', 'explicit approval', 'submit_design']) expect(prompt).toContain(phrase)
+  await page.reload()
+  await expect(page.locator('#agents .gold')).toHaveText('Start in Claude ↗')
+  await page.getByRole('button', { name: 'Cutting board' }).click()
+  expect(new URL(await page.locator('#claude-start').getAttribute('href')).searchParams.get('q')).toContain('maple cutting board')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+})
+
+test('current MCP discovery leads to working tools, private preview and approved cart', async ({ baseURL, request }) => {
+  const client = new CurrentClient({ name: 'modern-client', version: '1' }, {
+    versionNegotiation: { mode: { pin: '2026-07-28' } },
+  })
+  try {
+    await client.connect(new CurrentTransport(new URL('/mcp', baseURL)))
+    expect(client.getProtocolEra()).toBe('modern')
+    expect((await client.listTools()).tools.map(t => t.name)).toEqual(['get_constraints', 'preview_design', 'submit_design'])
+    expect((await tool(client, 'get_constraints', {})).products).toHaveLength(3)
+    const { draftId } = await tool(client, 'preview_design', sample)
+    await tool(client, 'submit_design', { draftId, confirmed: false }, true)
+    const { cartKey } = await tool(client, 'submit_design', { draftId, confirmed: true })
+    expect((await (await request.get('/api/cart', { headers: auth(cartKey) })).json()).items).toHaveLength(1)
+  } finally {
+    await client.close()
+  }
 })
 
 test('MCP discovery and example artwork for each product; reject unapproved, changed and invalid designs', async ({ baseURL, request }) => {

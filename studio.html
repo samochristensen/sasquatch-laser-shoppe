@@ -46,7 +46,7 @@
         <div class="intro">
           <div>
             <h1>Design Studio</h1>
-            <p>Choose a piece, then create a custom engraving with your AI agent.</p>
+            <p>Pick a piece and material. Your AI agent will draw the engraving with you.</p>
           </div>
           <button class="underlink" data-dialog="help"><svg class="icon" aria-hidden="true"><use href="#info"/></svg>How it works</button>
         </div>
@@ -67,12 +67,17 @@
             <div id="pieces" role="group" aria-label="Piece"></div>
             <h2 class="subhead">Material</h2>
             <div id="materials" role="group" aria-label="Material"></div>
+            <div class="agent-actions" id="agents">
+              <a id="claude-add" class="button gold" target="_blank" rel="noopener noreferrer">
+                <svg class="icon" aria-hidden="true"><use href="#link"/></svg>Add to Claude
+                <svg class="icon outbound" aria-hidden="true"><use href="#arrow"/></svg>
+              </a>
+              <p id="claude-hint" class="small centered" role="status">First time? Choose <strong>Continue</strong> → <strong>Confirm and add</strong> → <strong>Connect</strong> in Claude, then return here.</p>
+              <a id="claude-start" class="underlink" target="_blank" rel="noopener noreferrer">Start in Claude ↗</a>
+              <button id="connect" class="underlink" data-dialog="setup" disabled>ChatGPT &amp; other agents</button>
+            </div>
             <div id="specs"></div>
-            <button id="connect" class="button gold" data-dialog="setup" disabled>
-              <svg class="icon" aria-hidden="true"><use href="#link"/></svg>Connect your agent
-              <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
-            </button>
-            <p class="small centered" id="availability" role="status">Tyler quotes each piece and arranges payment separately.</p>
+            <p class="small" id="availability" role="status">Tyler quotes each piece and arranges payment separately.</p>
           </div>
         </div>
       </section>
@@ -95,28 +100,26 @@
     <dialog id="help" aria-labelledby="help-title">
       <h2 id="help-title">How it works</h2>
       <ol>
-        <li><strong>Connect your agent.</strong> Choose a piece and material. Add the shop’s MCP server in an AI app that supports Streamable HTTP.</li>
-        <li><strong>Create together.</strong> Paste the starter prompt and describe your idea. Your agent uses the shop’s laser limits to draw it and gives you a private preview.</li>
+        <li><strong>Connect once.</strong> Select Add to Claude, then Continue → Confirm and add → Connect. For another app, select ChatGPT &amp; other agents.</li>
+        <li><strong>Create together.</strong> Start in Claude or use the starter prompt in your agent. Describe your idea. Your agent checks the laser limits, draws your design and gives you a private preview.</li>
         <li><strong>Confirm in chat.</strong> Ask for revisions or approve that preview. Your agent adds the approved design to a cart and shares the link with you.</li>
         <li><strong>Ask for a quote.</strong> Open the cart link to set quantities and send Tyler your details. He’ll confirm pricing and arrange payment directly.</li>
       </ol>
       <p>Don’t have an agent? <a href="./#contact">Tell Tyler about your idea.</a></p>
     </dialog>
     <dialog id="setup" aria-labelledby="setup-title">
-      <h2 id="setup-title">Connect your agent</h2>
-      <h3>1. Add the shop’s MCP server</h3>
-      <p>In your agent’s MCP settings, add a <strong>Streamable HTTP</strong> server with this URL. No API key is needed.</p>
+      <h2 id="setup-title">ChatGPT &amp; other agents</h2>
+      <p>Copy the URL. In <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">ChatGPT Plugins ↗</a>, choose <strong>+ → Add custom MCP server</strong> if available. Choose <strong>No authentication</strong>.</p>
+      <p class="small">Other MCP apps use Streamable HTTP with no API key.</p>
       <div class="copy-row">
         <textarea readonly rows="3" aria-label="MCP server URL" id="endpoint"></textarea>
         <button class="button ink" data-copy="endpoint">Copy URL</button>
       </div>
       <p class="small" id="local" hidden>This local server works with an agent running on this computer.</p>
-      <h3>2. Start a conversation</h3>
-      <p>Paste this prompt into your agent and add your idea.</p>
+      <h3>Start designing</h3>
+      <p>Enable the shop in your chat, then send this prompt with your idea.</p>
       <textarea id="prompt" rows="5" aria-label="Starter prompt" readonly></textarea>
       <button class="button ink" data-copy="prompt">Copy prompt</button>
-      <h3>3. Review your preview</h3>
-      <p>Confirm the design in chat. Open the private cart link your agent returns to request a quote from Tyler.</p>
       <p role="status" class="copy-status"></p>
     </dialog>
     <dialog id="reference" aria-labelledby="example-title">

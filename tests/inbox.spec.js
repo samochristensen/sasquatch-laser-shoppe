@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { api, inboxAuth } from '../server/api.js'
+import { openStore } from '../server/store.js'
 
 const owner = randomUUID()
 const auth = inboxAuth({
@@ -58,6 +62,41 @@ test('only a verified shop owner can read and review requests', async () => {
     for (const call of calls) expect(call).toEqual([provider.url + '/auth/v1/user', 'Bearer ' + token, provider.key])
   } finally {
     globalThis.fetch = realFetch
+  }
+})
+
+test('customer messages are validated, paginated and retained separately from quote requests', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'shop-messages-'))
+  const file = join(dir, 'shop.sqlite')
+  let store = openStore(file)
+  const submit = body => api(store, { method: 'POST', path: '/contact', body })
+  const read = offset => api(store, { method: 'GET', path: '/messages', offset, adminKey, authorization: 'Bearer ' + adminKey })
+  const message = { id: randomUUID(), name: 'Lee', email: 'lee@example.org', topic: 'gift', details: 'A new sign' }
+  try {
+    for (const invalid of [{ name: ' ' }, { email: 'not an email' }, { details: ' ' }, { details: 'a'.repeat(601) },
+      { topic: 'unknown' }, { reviewed: true }, { id: 'invalid' }]) {
+      await expect(submit({ ...message, ...invalid })).rejects.toMatchObject({ name: 'ZodError' })
+    }
+    await submit(message)
+    await api(store, {
+      method: 'PATCH', path: '/messages', adminKey, authorization: 'Bearer ' + adminKey,
+      body: { id: message.id, reviewed: true },
+    })
+    for (let i = 0; i < 10; i++) await submit({ ...message, id: randomUUID() })
+    store.close()
+    store = openStore(file)
+    await submit(message)
+    const first = await read(0)
+    expect(first.hasMore).toBe(true)
+    expect(first.messages).toHaveLength(10)
+    const last = await read(10)
+    expect(last.hasMore).toBe(false)
+    expect(last.messages).toHaveLength(1)
+    expect(last.messages[0]).toMatchObject({ id: message.id, reviewed: true, contact: { name: 'Lee', details: message.details } })
+    expect(store.requests(0)).toEqual([])
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true, force: true })
   }
 })
 
@@ -192,6 +231,10 @@ test('email login handles mistakes, reloads, password changes and sign-out', asy
     if (route.request().headers().authorization !== 'Bearer ' + token) return route.fulfill({ status: 401, json: {} })
     return route.fulfill({ json: [] })
   })
+  await page.route('**/api/messages**', route => {
+    if (route.request().headers().authorization !== 'Bearer ' + token) return route.fulfill({ status: 401, json: {} })
+    return route.fulfill({ json: { messages: [], hasMore: false } })
+  })
   await page.route('**/api/feedback', route => {
     if (route.request().headers().authorization !== 'Bearer ' + token) return route.fulfill({ status: 401, json: {} })
     if (route.request().method() !== 'POST') return route.abort()
@@ -207,6 +250,7 @@ test('email login handles mistakes, reloads, password changes and sign-out', asy
   await expect(page.getByText('No quote requests yet.')).toBeVisible()
   await page.reload()
   await expect(page.getByText('No quote requests yet.')).toBeVisible()
+  await expect(page.getByText('No messages from Get in Touch yet.')).toBeVisible()
   await page.getByLabel('What would you like Sam to add or change?').fill('More materials')
   await page.getByRole('button', { name: 'Send request' }).click()
   await expect(page.getByText('Request sent to Sam.')).toBeVisible()

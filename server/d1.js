@@ -107,6 +107,20 @@ export function d1Store(db) {
       }
       return cart
     },
+    async addMessage({ id, ...contact }) {
+      await stmt('INSERT INTO messages (id, created, contact) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING',
+        id, Date.now(), JSON.stringify(contact)).run()
+    },
+    async messages(offset) {
+      const { results } = await stmt('SELECT * FROM messages ORDER BY created DESC, rowid DESC LIMIT 11 OFFSET ?', offset).all()
+      return results.map(row => ({
+        id: row.id, date: row.created, contact: JSON.parse(row.contact), reviewed: !!row.reviewed,
+      }))
+    },
+    async reviewMessage(id, reviewed) {
+      const result = await stmt('UPDATE messages SET reviewed = ? WHERE id = ?', Number(reviewed), id).run()
+      if (!result.meta.changes) throw new ShopError('Message not found.', 404)
+    },
     async requests(offset) {
       const { results } = await stmt(`WITH page AS (
         SELECT * FROM carts WHERE reference IS NOT NULL ORDER BY updated DESC, key LIMIT 10 OFFSET ?)

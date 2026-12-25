@@ -16,16 +16,17 @@ const maxSize = 64 * 1024
 // Per-worker burst guard. Drop old counters rather than retaining visitor addresses.
 const hits = new Map()
 let reset = 0
-function rateLimit(req) {
+function rateLimit(req, isContact) {
   const now = Date.now()
   if (now >= reset) {
     hits.clear()
     reset = now + 60000
   }
   const ip = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown'
-  const count = (hits.get(ip) || 0) + 1
-  if (count > 180) throw new ShopError('Too many requests. Please try again in a minute.', 429)
-  hits.set(ip, count)
+  const counts = hits.get(ip) || { total: 0, messages: 0 }
+  hits.set(ip, counts)
+  if (++counts.total > 180) throw new ShopError('Too many requests. Please try again in a minute.', 429)
+  if (isContact && ++counts.messages > 6) throw new ShopError('Too many messages. Please try again in a minute.', 429)
 }
 
 async function body(req) {
@@ -58,9 +59,9 @@ export async function serveShop(req, env) {
     const origin = req.headers.get('origin')
     if (origin !== null && origin !== studio) throw new ShopError('Unexpected shop origin.', 403)
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
-    rateLimit(req)
     const url = new URL(req.url)
     const path = url.pathname.replace(/^\/design(?=\/|$)/, '')
+    rateLimit(req, path === '/api/contact' && req.method === 'POST')
     const service = url.origin + '/design'
     if (path === '/mcp') {
       if (req.method !== 'POST') return new Response(null, { status: 405, headers: { ...headers, Allow: 'POST' } })

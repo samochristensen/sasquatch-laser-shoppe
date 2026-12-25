@@ -11,7 +11,10 @@ const feedback = $('#feedback')
 const feedbackMessage = $('#feedback-message')
 const send = feedback.querySelector('[type=submit]')
 const help = $('#feedback-help')
+const messageStatus = $('#messages-status')
 const storageKey = 'sasquatch.inbox'
+let messageOffset = 0
+let messagePage = 0
 let feedbackId
 let pageRequest = 0
 let auth
@@ -60,11 +63,14 @@ function hideInbox() {
   $('#large').close()
   $('#large div').replaceChildren()
   change.close()
-  $('h1').textContent = 'Quote requests'
   feedback.reset()
   feedbackMessage.readOnly = false
   resetFeedback()
   $('#requests').replaceChildren()
+  $('#messages').replaceChildren()
+  messageStatus.textContent = ''
+  $('#prev-messages').hidden = $('#next-messages').hidden = true
+  messageOffset = 0
   $('#inbox').hidden = true
   login.hidden = false
   password.value = ''
@@ -143,37 +149,69 @@ feedback.onsubmit = async event => {
   }
 }
 
-function requestCard({ reference, customer, date, reviewed, items }) {
+const topics = {
+  gift: 'Custom engraving', copy: 'Another copy of a memorial gift', memorial: 'New memorial keepsake',
+  director: 'Funeral home gifts', event: 'Live event engraving',
+}
+
+function inboxCard({ reference, customer, id, contact, date, reviewed, items }) {
+  const sender = contact || customer
+  const heading = contact ? [topics[contact.topic], contact.piece].filter(Boolean).join(' · ') : reference
   const panel = document.createElement('article')
-  panel.className = 'request'
+  panel.className = contact ? 'inbox-entry message' : 'inbox-entry request'
   panel.innerHTML = `<div class="request-head">
-    <h3>${reference}<span class="new-quote">New</span></h3><span>${new Date(date).toLocaleString()}</span>
-    <label><input type="checkbox"> Reviewed</label></div>
+    <h3><span class="new-badge">New</span></h3><span class="date"></span>
+    <label><input type="checkbox"> ${contact ? 'Read' : 'Reviewed'}</label></div>
     <strong class="customer"></strong><a class="underlink"></a><p class="notes"></p>`
-  panel.querySelector('.customer').textContent = customer.name
-  panel.querySelector('.notes').textContent = customer.notes
+  panel.querySelector('h3').prepend(heading)
+  panel.querySelector('.date').textContent = new Date(date).toLocaleString()
+  panel.querySelector('.customer').textContent = sender.name
+  panel.querySelector('.notes').textContent = contact ? contact.details : customer.notes
   const mail = panel.querySelector('a')
-  mail.textContent = customer.email
-  mail.href = 'mailto:' + encodeURIComponent(customer.email).replace('%40', '@') + '?subject=Engraving%20quote%20' + reference
+  mail.textContent = sender.email
+  const subject = contact ? 'Re: ' + heading : 'Engraving quote ' + reference
+  mail.href = 'mailto:' + encodeURIComponent(sender.email).replace('%40', '@') + '?subject=' + encodeURIComponent(subject)
   const checkbox = panel.querySelector('input')
   checkbox.checked = reviewed
   checkbox.onchange = async () => {
+    const request = generation
     checkbox.disabled = true
-    $('#warning').textContent = ''
+    warning.textContent = ''
     try {
-      await inbox('requests', 'PATCH', { reference, reviewed: checkbox.checked })
+      if (contact) await inbox('messages', 'PATCH', { id, reviewed: checkbox.checked })
+      else await inbox('requests', 'PATCH', { reference, reviewed: checkbox.checked })
     } catch (error) {
       checkbox.checked = !checkbox.checked
-      $('#warning').textContent = error.message
+      if (request === generation) warning.textContent = error.message
     }
     checkbox.disabled = false
   }
-  items.forEach((item, i) => {
+  items?.forEach((item, i) => {
     const card = designCard(item)
     card.querySelector('.item-actions').append(download(item, reference + '-' + (i + 1)))
     panel.append(card)
   })
   return panel
+}
+
+async function loadMessages(start) {
+  const request = generation
+  const page = ++messagePage
+  messageStatus.classList.remove('error')
+  messageStatus.textContent = 'Loading messages…'
+  try {
+    const data = await inbox('messages?offset=' + start)
+    if (request !== generation || page !== messagePage || !data) return
+    messageOffset = start
+    $('#prev-messages').hidden = start === 0
+    $('#next-messages').hidden = !data.hasMore
+    $('#messages').replaceChildren(...data.messages.map(inboxCard))
+    messageStatus.textContent = data.messages.length ? '' : 'No messages from Get in Touch yet.'
+  } catch (error) {
+    if (request !== generation || page !== messagePage) return
+    messageStatus.classList.add('error')
+    messageStatus.textContent = error.message
+  }
 }
 
 async function load(start) {
@@ -187,12 +225,12 @@ async function load(start) {
     login.hidden = true
     password.value = ''
     $('#change').hidden = !auth
-    if ($('#inbox').hidden) $('h1').textContent = 'Shop dashboard'
+    if ($('#inbox').hidden) loadMessages(0)
     $('#inbox').hidden = false
     $('#quote-note').hidden = !rows.length
     $('#prev').hidden = start === 0
     $('#next').hidden = rows.length < 10
-    $('#requests').replaceChildren(...rows.map(requestCard))
+    $('#requests').replaceChildren(...rows.map(inboxCard))
     if (!rows.length) $('#requests').textContent = start ? 'No older requests.' : 'No quote requests yet.'
     window.scrollTo(0, 0)
   } catch (error) {
@@ -264,6 +302,9 @@ login.onsubmit = async event => {
     submit.disabled = false
   }
 }
+$('#refresh-messages').onclick = () => loadMessages(0)
+$('#prev-messages').onclick = () => loadMessages(messageOffset - 10)
+$('#next-messages').onclick = () => loadMessages(messageOffset + 10)
 $('#refresh').onclick = () => load(offset)
 $('#prev').onclick = () => load(offset - 10)
 $('#next').onclick = () => load(offset + 10)

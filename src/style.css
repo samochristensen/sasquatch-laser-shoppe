@@ -207,7 +207,7 @@ dialog figcaption { margin-top: 8px; font-size: 14px }
 .story .actions { gap: 22px }
 .memorials { background-color: #222a23 }
 .story .director { border-top: 1px solid #ffffff38; margin-top: 30px; padding-top: 22px; font-size: 15px }
-.director a, .form-help a { color: inherit; text-decoration: underline; text-underline-offset: 3px }
+.director a { color: inherit; text-decoration: underline; text-underline-offset: 3px }
 .snapshots { padding-inline: 5% }
 .snapshots div { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px }
 .snapshots button { transition: transform .2s }
@@ -223,9 +223,13 @@ address { display: grid; gap: 14px; margin-top: 26px; font-style: normal; font-s
 address a { display: flex; align-items: center; width: fit-content; gap: 12px }
 address .icon { color: var(--gold); stroke-width: 1.7 }
 #contact { scroll-margin-top: 26px }
+.contact-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 14px }
+#contact button:disabled { opacity: .65; cursor: wait }
+#contact .form-help[data-state=error] { color: #ffbc91 }
+#contact .form-help[data-state=sent] { color: var(--gold); font-weight: 700 }
 form h2 { font-size: 40px }
 form label { font-size: 15px; font-weight: 650; display: block; margin-block: 20px 8px }
-select, textarea { background-color: #262724; border-radius: 6px; border: 1px solid #585951; width: 100%; padding: 14px; color-scheme: dark; line-height: 1.5 }
+#contact input, select, textarea { background-color: #262724; border-radius: 6px; border: 1px solid #585951; width: 100%; padding: 14px; color-scheme: dark; line-height: 1.5 }
 textarea { resize: vertical; min-height: 110px }
 textarea::placeholder { color: #b7b8ad }
 form .actions { margin-block: 20px 16px; gap: 20px }
@@ -298,6 +302,7 @@ footer p { font-size: 14px; color: #c6c6bd }
   .project-story h2 { font-size: 33px; margin-block: 10px }
 }
 @media (max-width: 640px) {
+  .contact-fields { grid-template-columns: 100% }
   :root { --header: 68px; --space: 52px }
   .brand { font-size: clamp(19px, 5.35vw, 24px); gap: .28em }
   nav { gap: clamp(14px, 5vw, 24px) }

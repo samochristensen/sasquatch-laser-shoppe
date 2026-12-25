@@ -84,7 +84,7 @@
             <span class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#spark"/></svg> Memorial keepsakes</span>
             <h2 id="memorials-title">Received a<br>memorial gift?</h2>
             <p>If a funeral home gave you one of my pieces, I can help you make another for a family member or create something different with the same handwriting, fingerprint, or design.</p>
-            <p>A short description of your gift is enough to get started. You can also attach a photo in your email.</p>
+            <p>A short description of your gift is enough to get started. We can exchange photos by email afterward.</p>
             <div class="actions">
               <a href="#contact" data-inquiry="copy" class="button gold">Request Another <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
               <a href="#contact" data-inquiry="memorial" class="text-link">Create a new keepsake <svg class="icon" aria-hidden="true"><use href="#diagonal"/></svg></a>
@@ -126,8 +126,18 @@
               <a href="tel:+18012316182"><svg class="icon" aria-hidden="true"><use href="#phone"/></svg>801-231-6182</a>
             </address>
           </div>
-          <form id="contact" aria-labelledby="contact-title">
+          <form id="contact" method="post" aria-labelledby="contact-title">
             <h2 id="contact-title">Get in Touch</h2>
+            <div class="contact-fields">
+              <div>
+                <label for="contact-name">Your name</label>
+                <input id="contact-name" autocomplete="name" maxlength="100" required>
+              </div>
+              <div>
+                <label for="contact-email">Email address</label>
+                <input id="contact-email" type="email" autocomplete="email" maxlength="254" required>
+              </div>
+            </div>
             <label for="topic">What can I help with?</label>
             <select id="topic">
               <option value="gift">A custom engraving</option>
@@ -139,10 +149,10 @@
             <label for="details">Project details</label>
             <textarea id="details" rows="4" maxlength="600" required placeholder="What would you like engraved? Include a quantity and date if you know them."></textarea>
             <div class="actions">
-              <button type="submit" class="button gold">Open Email Draft <svg class="icon" aria-hidden="true"><use href="#mail"/></svg></button>
-              <button type="button" class="text-link" id="copy-message">Copy message</button>
+              <button type="submit" class="button gold" disabled>Send message <svg class="icon" aria-hidden="true"><use href="#mail"/></svg></button>
             </div>
-            <p class="form-help" role="status">Review and send from your email app, or copy your message and email <a href="mailto:sasquatchlaser@gmail.com">sasquatchlaser@gmail.com</a>.</p>
+            <p class="form-help" role="status">Your message goes directly to Tyler’s shop inbox.</p>
+            <noscript>Enable JavaScript to send a message or use the email or phone number above.</noscript>
           </form>
         </div>
       </section>

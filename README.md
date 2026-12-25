@@ -1,13 +1,13 @@
 # Sasquatch Laser Shoppe
 
-Tyler Morrison’s engraving portfolio and agent-assisted Design Studio. The original contact form still prepares an email locally. The studio service saves artwork, private carts and quote requests. Tyler handles pricing and payment directly.
+Tyler Morrison’s engraving portfolio and agent-assisted Design Studio. The shop service saves customer messages, artwork, private carts and quote requests. Tyler handles pricing and payment directly.
 
 ## Live shop
 
 - [Open Design Studio](https://sasquatchlaser.com/studio.html) to choose a product and start a design.
 - [Add the shop to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Sasquatch%20Laser%20Shoppe&connectorUrl=https%3A%2F%2Fsasquatchlaser.com%2Fmcp). The setup link contains only the public name and URL.
 - Connect an agent using Streamable HTTP at `https://sasquatchlaser.com/mcp`. No API key is needed. This endpoint accepts MCP POST requests. Opening it in a browser sends a GET and returns HTTP 405.
-- Choose [Login](https://sasquatchlaser.com/requests.html) and sign in with the shop email and password to review customer quote requests.
+- Choose [Login](https://sasquatchlaser.com/requests.html) and sign in with the shop email and password to review quotes and messages from [Get in Touch](https://sasquatchlaser.com/#contact).
 
 ## Work locally
 
@@ -62,7 +62,9 @@ All dimensions are millimeters. The engraving area sits at the center of the bla
 
 ## Tyler’s inbox and storage
 
-Open [Quote requests](https://sasquatchlaser.com/requests.html) to review the submitted designs and contact details, download SVGs, reply with your email app and mark requests reviewed. Check the inbox regularly. The shop sends no automatic quote notifications.
+Open the [shop dashboard](https://sasquatchlaser.com/requests.html) to review submitted designs, download SVGs and read customer messages. Check both inboxes regularly. Neither contact messages nor quote requests send automatic emails.
+
+**Get in Touch** saves the sender’s name, reply email, topic, selected gallery piece (if any) and project details under **Customer messages**. Choose **Refresh** there to fetch the latest messages. Select an email address to reply in your mail app and check **Read** to clear the New label. The form posts to `/api/contact` and receives only a confirmation. Retrying an unchanged submission reuses its ID. Only the signed-in owner can read messages or change their read status via `/api/messages`.
 
 The **Quote mailbox** marks unreviewed quotes as **New**. Use **Feature or change request** below the mailbox to suggest a website update. **Send request** emails Sam directly. Only the typed message is included, up to 750 characters. If sending fails, the message stays in the form for a retry. Signing out clears the form.
 
@@ -84,17 +86,17 @@ Deploy the service and storefront together. The browser signs in directly with S
 
 For local development without Supabase, leave all three sign-in settings unset. Node accepts an independent `SHOP_ADMIN_KEY` of at least 24 characters. Save `SHOP_ADMIN_KEY=` followed by the output of `openssl rand -hex 32` in the ignored `.env.local` file. The local worker test uses `SASQUATCH_ADMIN_KEY` on loopback only. A configured Supabase login always disables key access.
 
-Production uses a dedicated D1 database. Local Node stores data in `.shop-data/shop.sqlite`. Treat preview and cart links as secrets. A preview link can view a design. A cart link allows editing until the quote is requested. The browser remembers the most recent cart key locally. The cart API omits customer contact details. Unsubmitted drafts expire after 24 hours and unsent carts after 30 days of inactivity. The hosted worker deletes expired records on the next preview. Node cleans up at startup and hourly. Sent requests, including contact details, remain until the shop removes them.
+Production uses a dedicated D1 database. Local Node stores data in `.shop-data/shop.sqlite`. Treat preview and cart links as secrets. A preview link can view a design. A cart link allows editing until the quote is requested. The browser remembers the most recent cart key locally. The cart API omits customer contact details. Unsubmitted drafts expire after 24 hours and unsent carts after 30 days of inactivity. The hosted worker deletes expired records on the next preview. Node cleans up at startup and hourly. Submitted quotes and contact messages, including sender details, remain until the shop removes them.
 
 ## Publish
 
 The Vercel project `sasquatch-laser-shoppe` publishes the Vite build to [sasquatchlaser.com](https://sasquatchlaser.com/) on pushes to `main`. Squarespace hosts DNS. The root A record points to Vercel and the `www` CNAME points to the project's Vercel target. Vercel redirects `www` to the root domain. Keep the root domain primary for the studio, cart, and inbox.
 
-[vercel.json](vercel.json) sets `VITE_MCP_URL=/mcp` for the connection dialog and rewrites that path directly to the existing service. The browser uses the public `VITE_SHOP_SERVICE` address for the cart and inbox APIs. Keep `VITE_STUDIO_URL` unset. The [Pages workflow](.github/workflows/pages.yml) also builds a static copy that advertises the same public MCP URL. Keep DNS pointed at Vercel so agents can POST to that URL.
+[vercel.json](vercel.json) sets `VITE_MCP_URL=/mcp` for the connection dialog and rewrites that path directly to the existing service. The browser uses the public `VITE_SHOP_SERVICE` address for the contact, cart and inbox APIs. Keep `VITE_STUDIO_URL` unset. The [Pages workflow](.github/workflows/pages.yml) also builds a static copy that advertises the same public MCP URL. Keep DNS pointed at Vercel so agents can POST to that URL.
 
-The [design service](https://sasquatch-laser-shoppe.sam858.chatgpt.site) runs separately on Sites. Its source repository owns the worker entry point, hosting manifest, D1 migrations and deployment history. For backend releases, update the existing Sites project `appgprj_6b2e9ff5aedc8191ae72b38b523979d3` with the matching `server/{edge,d1,api,design,mcp}.js` and `src/design.js` from this repository. Keep the upstream endpoint at `/design/mcp` and the D1 binding `DB` so existing agents and carts keep working. [The initial schema](server/d1-schema.sql) is a reference copy of the first migration. Apply future schema changes as new Sites migrations.
+The [design service](https://sasquatch-laser-shoppe.sam858.chatgpt.site) runs separately on Sites. Its source repository owns the worker entry point, hosting manifest, D1 migrations and deployment history. For backend releases, update the existing Sites project `appgprj_6b2e9ff5aedc8191ae72b38b523979d3` with the matching `server/{edge,d1,api,design,mcp}.js` and `src/design.js` from this repository. Keep the upstream endpoint at `/design/mcp` and the D1 binding `DB` so existing agents and carts keep working. This repository keeps reference copies of the [initial schema](server/d1-schema.sql) and the [customer messages migration](server/d1-messages.sql). Apply future schema changes as new Sites migrations.
 
-After a deployment run `node scripts/check-service.js https://sasquatch-laser-shoppe.sam858.chatgpt.site/design https://sasquatchlaser.com/mcp`. The check connects through the public route, reads the preview and cart through the API, verifies the approval gate, then removes the test item. It sends no live quote.
+After a deployment run `node scripts/check-service.js https://sasquatch-laser-shoppe.sam858.chatgpt.site/design https://sasquatchlaser.com/mcp`. The check connects through the public route, reads the preview and cart through the API, verifies the approval gate, then removes the test item. It checks that anonymous inbox reads and invalid contact submissions are rejected. It sends no live quote or message.
 
 ### Alternative Node hosting
 

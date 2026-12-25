@@ -31,6 +31,10 @@ export function createShop({
     windowMs: 60000, limit: 180, standardHeaders: 'draft-8', legacyHeaders: false,
     message: { error: 'Too many requests. Please try again in a minute.' },
   }))
+  app.post('/api/contact', rateLimit({
+    windowMs: 60000, limit: 6, standardHeaders: 'draft-8', legacyHeaders: false,
+    message: { error: 'Too many messages. Please try again in a minute.' },
+  }))
   app.use(express.json({ limit: '64kb' }))
   app.post('/mcp', (req, res) => {
     const handle = toNodeHandler(shopHandler(store, res.locals.origin))

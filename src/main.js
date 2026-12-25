@@ -1,3 +1,4 @@
+import { api } from './api.js'
 import { projects, keepsakes } from './projects.js'
 
 const $ = selector => document.querySelector(selector)
@@ -10,8 +11,11 @@ const form = $('#contact')
 const topic = $('#topic')
 const details = $('#details')
 const help = $('.form-help')
-const helpText = help.innerHTML
-const email = $('address a').textContent.trim()
+const helpText = help.textContent
+const sender = $('#contact-name')
+const email = $('#contact-email')
+const send = form.querySelector('[type=submit]')
+let messageId
 $('#year').textContent = new Date().getFullYear()
 
 const category = type => filters.find(button => button.dataset.filter === type).textContent
@@ -68,7 +72,7 @@ dialog.addEventListener('click', event => {
 const prompts = {
   gift: details.placeholder,
   memorial: 'What would you like to preserve? This could be a name, a signature, or an idea for a piece.',
-  copy: 'Describe the gift you received and how many more you’d like. You can attach a photo in your email app.',
+  copy: 'Describe the gift you received and how many more you’d like.',
   director: 'Tell me about your funeral home and the gifts you have in mind for families.',
   event: 'Share the date, location, estimated guest count, and any ideas for what to engrave.',
 }
@@ -77,11 +81,12 @@ function updateForm(project = '') {
   piece = project
   details.placeholder = prompts[topic.value]
   $('label[for="details"]').textContent = piece ? 'Details for ' + piece : 'Project details'
-  help.innerHTML = helpText
+  resetStatus()
 }
 document.querySelectorAll('a[href="#contact"]').forEach(link => {
   link.addEventListener('click', () => {
     if (dialog.open) dialog.close()
+    if (send.disabled) return
     if (link.dataset.inquiry) {
       topic.value = link.dataset.inquiry
       updateForm(link.dataset.piece)
@@ -92,41 +97,47 @@ document.querySelectorAll('a[href="#contact"]').forEach(link => {
   })
 })
 topic.addEventListener('change', () => updateForm())
-details.addEventListener('input', () => {
-  details.setCustomValidity('')
-  help.innerHTML = helpText
+
+function resetStatus() {
+  messageId = null
+  if (help.textContent !== helpText) help.textContent = helpText
+  delete help.dataset.state
+}
+form.addEventListener('input', event => {
+  event.target.setCustomValidity('')
+  resetStatus()
 })
 
-function compose() {
+send.disabled = false
+form.addEventListener('submit', async event => {
+  event.preventDefault()
+  if (send.disabled) return
+  sender.setCustomValidity(sender.value.trim() ? '' : 'Enter your name.')
   details.setCustomValidity(details.value.trim() ? '' : 'Add a few words about your project.')
   if (!form.reportValidity()) return
-  const subject = topic.selectedOptions[0].textContent + (piece ? ' – ' + piece : '')
-  const intro = piece ? `I’m interested in a project like the one on your site (${piece}).` : {
-    gift: 'I have a question about a custom engraving.',
-    copy: 'I received a memorial gift and would like another copy.',
-    memorial: 'I’d like to ask about a memorial keepsake.',
-    director: 'I’d like to discuss memorial gifts for the families we serve.',
-    event: 'Could you bring live engraving to my event?',
-  }[topic.value]
-  const body = `Hi Tyler,\r\n\r\n${intro}\r\n\r\n${details.value.trim().replaceAll('\n', '\r\n')}`
-  return { subject, body }
-}
-form.addEventListener('submit', event => {
-  event.preventDefault()
-  const draft = compose()
-  if (!draft) return
-  const encode = encodeURIComponent
-  location.href = `mailto:${email}?subject=${encode(draft.subject)}&body=${encode(draft.body)}`
-  help.textContent = `Send the draft in your email app. If it didn’t open, copy your message and email ${email}.`
-})
-$('#copy-message').addEventListener('click', async () => {
-  const draft = compose()
-  if (!draft) return
+
+  // An unchanged retry uses the same ID, even if the first response was lost.
+  messageId ??= crypto.randomUUID()
+  const message = {
+    id: messageId, name: sender.value.trim(), email: email.value.trim(),
+    topic: topic.value, piece, details: details.value.trim(),
+  }
+  for (const field of form.elements) field.disabled = true
+  help.textContent = 'Sending…'
+  delete help.dataset.state
   try {
-    await navigator.clipboard.writeText(draft.body)
-    help.textContent = `Message copied. Paste it into an email to ${email}.`
-  } catch {
-    details.select()
-    help.textContent = `Copy the selected details and email them to ${email}.`
+    const result = await api('contact', null, 'POST', message)
+    if (!result.sent) throw new Error()
+    form.reset()
+    updateForm()
+    help.dataset.state = 'sent'
+    help.textContent = 'Message sent to Tyler. Thanks for getting in touch!'
+  } catch (error) {
+    help.dataset.state = 'error'
+    help.textContent = error.status === 429 ? error.message
+      : error.status === 400 ? 'Check your name, email address and project details, then try again.'
+        : 'We couldn’t confirm your message reached Tyler. Please try again.'
+  } finally {
+    for (const field of form.elements) field.disabled = false
   }
 })

@@ -35,6 +35,9 @@ assert.ok(options.ok)
 assert.match(options.headers.get('access-control-allow-methods'), /PATCH/)
 await api('requests', null, 'GET', undefined, 401)
 await api('feedback', null, 'POST', {}, 401)
+await api('messages', null, 'GET', undefined, 401)
+await api('messages', null, 'PATCH', {}, 401)
+await api('contact', null, 'POST', {}, 400)
 // SDK defaults can still select initialize, silently missing broken server/discover paths.
 const current = new CurrentClient({ name: 'shop-discovery-check', version: '1.0.0' }, {
   versionNegotiation: { mode: { pin: '2026-07-28' } },
@@ -84,6 +87,20 @@ try {
   console.log('Preview, approval, concurrent retries, saved cart and stale edit rejection verified.')
   if (local) {
     const owner = 'playwright-private-inbox-key'
+    const message = {
+      id: crypto.randomUUID(), name: 'Local test', email: 'test@example.org', topic: 'gift',
+      piece: 'Custom Hat Patches', details: 'Small batch of ten hats',
+    }
+    const contact = () => api('contact', null, 'POST', message)
+    assert.deepEqual(await Promise.all([contact(), contact()]), [{ sent: true }, { sent: true }])
+    const messages = async () => (await api('messages', owner)).messages.filter(row => row.id === message.id)
+    const saved = await messages()
+    assert.equal(saved.length, 1)
+    assert.equal(saved[0].contact.details, message.details)
+    assert.equal(saved[0].reviewed, false)
+    await api('messages', owner, 'PATCH', { id: message.id, reviewed: true })
+    assert.equal((await messages())[0].reviewed, true)
+    console.log('Local message, concurrent retry and read status verified.')
     const receipt = await api('quote', key, 'POST', {
       revision: changed.revision, name: 'Local test', email: 'test@example.org', notes: 'Test',
     })

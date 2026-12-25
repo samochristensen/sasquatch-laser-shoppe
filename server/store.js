@@ -21,6 +21,11 @@ export function openStore(file) {
       design TEXT NOT NULL, quantity INTEGER NOT NULL, cart TEXT REFERENCES carts(key) ON DELETE CASCADE
     );
     CREATE INDEX IF NOT EXISTS designs_cart ON designs(cart, created);
+    CREATE TABLE IF NOT EXISTS messages (
+      id TEXT PRIMARY KEY NOT NULL, created INTEGER NOT NULL,
+      contact TEXT NOT NULL, reviewed INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS message_dates ON messages(created);
   `)
 
   function write(action) {
@@ -117,6 +122,21 @@ export function openStore(file) {
         const reference = 'SL-' + randomUUID().slice(0, 8).toUpperCase()
         db.prepare('UPDATE carts SET reference = ?, customer = ? WHERE key = ?').run(reference, JSON.stringify(customer), key)
       })
+    },
+    addMessage({ id, ...contact }) {
+      db.prepare('INSERT INTO messages (id, created, contact) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING')
+        .run(id, Date.now(), JSON.stringify(contact))
+    },
+    messages(offset) {
+      return db.prepare('SELECT * FROM messages ORDER BY created DESC, rowid DESC LIMIT 11 OFFSET ?')
+        .all(offset).map(row => ({
+          id: row.id, date: row.created, contact: JSON.parse(row.contact), reviewed: !!row.reviewed,
+        }))
+    },
+    reviewMessage(id, reviewed) {
+      if (!db.prepare('UPDATE messages SET reviewed = ? WHERE id = ?').run(Number(reviewed), id).changes) {
+        throw new ShopError('Message not found.', 404)
+      }
     },
     requests(offset) {
       return db.prepare('SELECT * FROM carts WHERE reference IS NOT NULL ORDER BY updated DESC, rowid DESC LIMIT 10 OFFSET ?')

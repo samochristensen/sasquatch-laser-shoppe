@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <meta name="robots" content="noindex">
-    <title>Quote requests | Sasquatch Laser Shoppe</title>
+    <title>Shop dashboard | Sasquatch Laser Shoppe</title>
     <link rel="icon" href="images/mark.png">
     <link rel="stylesheet" href="./src/style.css">
     <link rel="stylesheet" href="./src/studio.css">
@@ -28,7 +28,7 @@
     </header>
     <main class="wrap studio requests-page">
       <button id="qr-back" class="underlink" hidden>← Quote requests</button>
-      <h1 tabindex="-1">Quote requests</h1>
+      <h1 tabindex="-1">Shop dashboard</h1>
       <p id="warning" role="alert"></p>
       <p id="login-status" class="small" role="status">Checking sign-in…</p>
       <button id="retry-login" class="underlink" hidden>Try again</button>
@@ -67,6 +67,19 @@
             </div>
             <div id="requests"></div>
             <p class="small" id="quote-note" hidden>Check fit, text and line weights before production. Contact each customer directly to confirm their quote and payment.</p>
+          </section>
+          <section id="customer-messages" class="panel" aria-labelledby="messages-heading">
+            <div class="actions mailbox-head">
+              <h2 id="messages-heading" class="subhead">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="m3 6 9 7 9-7"/></svg>
+                Customer messages
+              </h2>
+              <button id="refresh-messages" class="underlink" aria-label="Refresh messages">Refresh</button>
+              <button id="prev-messages" class="underlink" hidden>← Newer</button>
+              <button id="next-messages" class="underlink" hidden>Older →</button>
+            </div>
+            <p id="messages-status" role="status"></p>
+            <div id="messages"></div>
           </section>
           <form class="panel" id="feedback" aria-labelledby="feedback-heading" method="post">
             <h2 id="feedback-heading" class="subhead">

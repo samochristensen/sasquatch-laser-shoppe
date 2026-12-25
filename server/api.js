@@ -18,6 +18,16 @@ const quote = z.strictObject({
   notes: z.string().trim().max(1000),
 })
 const review = z.strictObject({ reference: z.string().regex(/^SL-[A-F0-9]{8}$/), reviewed: z.boolean() })
+const contact = z.strictObject({
+  id: z.uuid(),
+  name: quote.shape.name,
+  email: quote.shape.email,
+  topic: z.enum(['gift', 'copy', 'memorial', 'director', 'event']),
+  piece: z.string().trim().max(100).regex(/^[^\p{C}]*$/u).default(''),
+  details: z.string().trim().min(1).max(600),
+})
+const messageReview = z.strictObject({ id: z.uuid(), reviewed: z.boolean() })
+const pageOffset = z.coerce.number().int().nonnegative()
 const feedback = z.strictObject({
   requestId: z.uuid(),
   message: z.string().trim().min(1).max(750),
@@ -111,7 +121,7 @@ export async function api(store, { method, path, offset, authorization, body, au
     if (!z.uuid().safeParse(token).success) throw new ShopError('Check the private link from your agent.', 401)
     return token
   }
-  if (path === '/requests' || path === '/feedback') await verifyAdmin(token, auth, adminKey)
+  if (['/requests', '/messages', '/feedback'].includes(path)) await verifyAdmin(token, auth, adminKey)
   switch (method + ' ' + path) {
     case 'GET /inbox-auth': return publicLogin(auth, adminKey)
     case 'GET /studio': return { mcp }
@@ -119,8 +129,21 @@ export async function api(store, { method, path, offset, authorization, body, au
     case 'GET /cart': return store.cart(linkKey())
     case 'PATCH /cart': return store.update(linkKey(), edit.parse(body))
     case 'POST /quote': return store.request(linkKey(), quote.parse(body))
+    case 'POST /contact': {
+      await store.addMessage(contact.parse(body))
+      return { sent: true }
+    }
+    case 'GET /messages': {
+      const rows = await store.messages(pageOffset.parse(offset || 0))
+      return { messages: rows.slice(0, 10), hasMore: rows.length > 10 }
+    }
+    case 'PATCH /messages': {
+      const { id, reviewed } = messageReview.parse(body)
+      await store.reviewMessage(id, reviewed)
+      return { reviewed }
+    }
     case 'POST /feedback': return sendFeedback(feedback.parse(body), feedbackEmail, resendKey)
-    case 'GET /requests': return store.requests(z.coerce.number().int().nonnegative().parse(offset || 0))
+    case 'GET /requests': return store.requests(pageOffset.parse(offset || 0))
     case 'PATCH /requests': {
       const { reference, reviewed } = review.parse(body)
       await store.review(reference, reviewed)

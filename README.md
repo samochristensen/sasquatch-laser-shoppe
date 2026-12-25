@@ -5,7 +5,7 @@ Tyler Morrison’s engraving portfolio and agent-assisted Design Studio. The ori
 ## Live shop
 
 - [Open Design Studio](https://sasquatchlaser.com/studio.html) to choose a product and copy a starter prompt.
-- Connect an agent using Streamable HTTP at `https://sasquatch-laser-shoppe.sam858.chatgpt.site/design/mcp`. No API key is needed.
+- Connect an agent using Streamable HTTP at `https://sasquatchlaser.com/mcp`. No API key is needed. This endpoint accepts MCP POST requests. Opening it in a browser sends a GET and returns HTTP 405.
 - [Open the quote inbox](https://sasquatchlaser.com/requests.html) with the private production key. Keep that key out of agent settings, chat and GitHub.
 
 ## Work locally
@@ -66,11 +66,13 @@ Production uses a dedicated D1 database. Local Node stores data in `.shop-data/s
 
 ## Publish
 
-The [Pages workflow](.github/workflows/pages.yml) publishes `dist/` to [sasquatchlaser.com](https://sasquatchlaser.com/) on pushes to `main`. The repository variable `VITE_SHOP_SERVICE` is `https://sasquatch-laser-shoppe.sam858.chatgpt.site/design`. It is public. Keep `VITE_STUDIO_URL` unset so all proof, cart and inbox pages stay on the shop domain.
+The Vercel project `sasquatch-laser-shoppe` publishes the Vite build to [sasquatchlaser.com](https://sasquatchlaser.com/) on pushes to `main`. Squarespace hosts DNS. The root A record points to Vercel and the `www` CNAME points to the project's Vercel target. Vercel redirects `www` to the root domain. Keep the root domain primary for the studio, cart, and inbox.
 
-The [design service](https://sasquatch-laser-shoppe.sam858.chatgpt.site) runs separately on Sites. Its source repository owns the worker entry point, hosting manifest, D1 migrations and deployment history. A Pages push only updates the storefront. For backend releases, update the existing Sites project `appgprj_6b2e9ff5aedc8191ae72b38b523979d3` with the matching `server/{edge,d1,api,design,mcp}.js` and `src/design.js` from this repository. The worker routes `/design/*` and `/mcp` to `serveShop`. Keep the D1 binding `DB`. [The initial schema](server/d1-schema.sql) is a reference copy of the first migration. Apply future schema changes as new Sites migrations.
+[vercel.json](vercel.json) sets `VITE_MCP_URL=/mcp` for the connection dialog and rewrites that path directly to the existing service. The browser uses the public `VITE_SHOP_SERVICE` address for the cart and inbox APIs. Keep `VITE_STUDIO_URL` unset. The [Pages workflow](.github/workflows/pages.yml) still builds a static fallback with the direct service URL. Leave `VITE_MCP_URL` unset on Pages because it cannot handle MCP POST requests.
 
-After a worker deployment run `node scripts/check-service.js https://sasquatch-laser-shoppe.sam858.chatgpt.site/design`. The check uses an isolated test design, verifies the approval gate and cart, then removes the item. It sends no live quote.
+The [design service](https://sasquatch-laser-shoppe.sam858.chatgpt.site) runs separately on Sites. Its source repository owns the worker entry point, hosting manifest, D1 migrations and deployment history. For backend releases, update the existing Sites project `appgprj_6b2e9ff5aedc8191ae72b38b523979d3` with the matching `server/{edge,d1,api,design,mcp}.js` and `src/design.js` from this repository. Keep the upstream endpoint at `/design/mcp` and the D1 binding `DB` so existing agents and carts keep working. [The initial schema](server/d1-schema.sql) is a reference copy of the first migration. Apply future schema changes as new Sites migrations.
+
+After a deployment run `node scripts/check-service.js https://sasquatch-laser-shoppe.sam858.chatgpt.site/design https://sasquatchlaser.com/mcp`. The check connects through the public route, reads the preview and cart through the API, verifies the approval gate, then removes the test item. It sends no live quote.
 
 ### Alternative Node hosting
 

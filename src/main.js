@@ -1,9 +1,6 @@
 import { projects, keepsakes } from './projects.js'
 
 const $ = selector => document.querySelector(selector)
-const menu = $('.menu')
-const navigation = $('#navigation')
-const navLinks = [...navigation.querySelectorAll('a[href^="#"]')]
 const studio = import.meta.env.VITE_STUDIO_URL || './studio.html'
 for (const link of document.querySelectorAll('a[href="./studio.html"]')) link.href = studio
 const gallery = $('.projects')
@@ -16,37 +13,6 @@ const help = $('.form-help')
 const helpText = help.innerHTML
 const email = $('address a').textContent.trim()
 $('#year').textContent = new Date().getFullYear()
-
-function showMenu(open) {
-  menu.setAttribute('aria-expanded', open)
-  menu.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation')
-  navigation.classList.toggle('open', open)
-  if (open) navLinks[0].focus({ preventScroll: true })
-}
-menu.addEventListener('click', () => showMenu(!navigation.classList.contains('open')))
-document.addEventListener('click', event => {
-  if (!menu.contains(event.target)) showMenu(false)
-})
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && navigation.classList.contains('open')) {
-    showMenu(false)
-    menu.focus()
-  }
-})
-document.addEventListener('focusin', event => {
-  if (!event.target.closest('.site-header')) showMenu(false)
-})
-
-const sections = navLinks.map(link => $(link.hash))
-function markLocation() {
-  const active = sections.findLastIndex(section => section.getBoundingClientRect().top < innerHeight * .35)
-  navLinks.forEach((link, index) => {
-    if (index === active) link.setAttribute('aria-current', 'location')
-    else link.removeAttribute('aria-current')
-  })
-}
-window.addEventListener('scroll', markLocation, { passive: true })
-markLocation()
 
 const category = type => filters.find(button => button.dataset.filter === type).textContent
 for (const project of projects) {

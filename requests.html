@@ -18,7 +18,11 @@
           <img src="images/mark.png" alt="" width="60" height="60">
           <span>Sasquatch <small>Laser Shoppe</small></span>
         </a>
-        <button id="signout" class="underlink" hidden>Sign out</button>
+        <nav aria-label="Main">
+          <a href="./">Home</a>
+          <a href="./studio.html">Design Studio</a>
+          <a href="./requests.html" aria-current="page">Login</a>
+        </nav>
       </div>
     </header>
     <main class="wrap studio requests-page">
@@ -46,6 +50,7 @@
           <button id="prev" class="underlink">← Newer</button>
           <button id="next" class="underlink">Older →</button>
           <button id="change" class="underlink" hidden>Change password</button>
+          <button id="signout" class="underlink">Sign out</button>
         </div>
         <div id="requests"></div>
       </section>

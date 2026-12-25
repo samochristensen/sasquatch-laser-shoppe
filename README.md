@@ -7,7 +7,7 @@ Tyler Morrison’s engraving portfolio and agent-assisted Design Studio. The ori
 - [Open Design Studio](https://sasquatchlaser.com/studio.html) to choose a product and start a design.
 - [Add the shop to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Sasquatch%20Laser%20Shoppe&connectorUrl=https%3A%2F%2Fsasquatchlaser.com%2Fmcp). The setup link contains only the public name and URL.
 - Connect an agent using Streamable HTTP at `https://sasquatchlaser.com/mcp`. No API key is needed. This endpoint accepts MCP POST requests. Opening it in a browser sends a GET and returns HTTP 405.
-- [Open the quote inbox](https://sasquatchlaser.com/requests.html) with the private production key. Keep that key out of agent settings, chat and GitHub.
+- Choose [Login](https://sasquatchlaser.com/requests.html) and sign in with the shop email and password to review customer quote requests.
 
 ## Work locally
 
@@ -116,6 +116,6 @@ The landing link for families is the published site address followed by `#memori
 
 ## Update
 
-- Edit the page copy, navigation and direct contact links in `index.html`. Changing Tyler’s email or phone also requires updating `src/sticker.js`, the sticker page, the tests and any exported stickers.
+- Edit the home page and direct contact links in `index.html`. Keep the navigation consistent across `index.html`, `studio.html` and `requests.html`. Changing Tyler’s email or phone also requires updating `src/sticker.js`, the sticker page, the tests and any exported stickers.
 - Edit the project descriptions and categories in `src/projects.js`. The gallery uses `public/images/<id>.webp` for each preview. For projects with an original photo, the dialog uses `public/images/originals/<id>.png` and its description from the `original` field. Additional memorial photo buttons in `index.html` use matching project IDs.
 - Update the illustration captions and alt text when replacing generated previews with Tyler’s own photography. The page colors and breakpoints live in `src/style.css`. The two local fonts include their licenses in `public/fonts/`.

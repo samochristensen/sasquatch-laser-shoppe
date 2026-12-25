@@ -2,8 +2,8 @@
 body { min-height: 100dvh; display: flex; flex-direction: column }
 footer { margin-top: auto; font-size: 15px }
 button:disabled, select:disabled { opacity: .65; cursor: wait }
-.header-cta { gap: 9px }
-.header-cta .icon { width: 20px }
+.studio-actions { display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-shrink: 0 }
+.cart-link { min-height: 44px; padding-inline: 16px; gap: 9px; font-size: 15px }
 #count { min-width: 22px; padding: 3px; background: var(--ink); font-size: 12px; line-height: 16px; color: var(--paper); border-radius: 50px }
 .studio { padding-block: clamp(32px, 3.5vw, 60px) clamp(55px, 6vw, 100px); outline: none }
 h1 { font-size: clamp(50px, 5vw, 80px); letter-spacing: -.015em; mask-image: url('./ink.svg') }
@@ -15,9 +15,8 @@ p a, dialog a { text-decoration: underline; text-underline-offset: 3px }
 .underlink:hover { text-decoration-thickness: 2px }
 .small { color: var(--muted); font-size: 14px; margin-top: 12px }
 .centered { text-align: center }
-.intro { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: clamp(24px, 2.4vw, 38px) }
+.intro { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: clamp(24px, 2.4vw, 38px) }
 .intro p { color: var(--muted); font-size: clamp(16px, 1.3vw, 20px); margin-top: 10px }
-.intro .underlink { flex-shrink: 0; margin-bottom: -6px }
 .workbench { display: grid; grid-template-columns: 1.48fr 1fr; gap: clamp(30px, 4vw, 70px); align-items: start }
 .workbench > * { min-width: 0 }
 .stage, .thumbnail, #large {
@@ -103,7 +102,7 @@ textarea { margin: 10px 0; font-size: 15px; display: block }
 textarea::placeholder { color: #747165 }
 #endpoint { font-family: monospace; font-size: 14px; margin: 0; word-break: break-all }
 #endpoint, #prompt { field-sizing: content; min-height: 0; resize: none }
-.back { margin-bottom: 10px }
+#private .studio-actions { margin-bottom: 14px }
 #content, #inbox, .login { margin-top: 30px; overflow-wrap: anywhere }
 .proof .stage { display: block; min-height: 0; cursor: zoom-in }
 .proof h2 { margin-bottom: 12px }
@@ -155,20 +154,17 @@ textarea::placeholder { color: #747165 }
   .workbench { grid-template-columns: 100%; gap: 26px }
   .studio { max-width: 660px }
   #model { max-width: 480px; width: 100%; margin: auto }
-  .intro { align-items: start }
-  .intro .underlink { margin-top: 6px }
-  .intro p { max-width: 420px }
+  .intro { flex-direction: column; align-items: stretch; gap: 12px }
   .stage { min-height: 0 }
   #pieces button { min-height: 82px }
   .proof .stage { max-height: 380px }
   .proof .mockup { max-height: 330px }
 }
 @media (max-width: 600px) {
-  .intro { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 }
-  .intro > div { display: contents }
-  .intro p { grid-column: 1/-1; grid-row: 2; font-size: 15px; margin-top: 10px }
-  .intro .underlink { margin: 0; font-size: 13px; gap: 4px }
-  .intro .icon { width: 16px }
+  .intro p { font-size: 15px }
+  .studio-actions { gap: 10px }
+  .studio-actions .underlink, .cart-link { font-size: 14px; gap: 6px }
+  .cart-link { padding-inline: 12px }
   h1 { font-size: clamp(34px, 9.5vw, 50px) }
   h2 { font-size: 29px }
   .studio { padding-top: 25px }
@@ -204,6 +200,4 @@ textarea::placeholder { color: #747165 }
 }
 @media (max-width: 374px) {
   .stage-tools, .stage-tools .underlink { font-size: 12px }
-  .intro .icon { display: none }
-  .header-cta .icon { display: block }
 }

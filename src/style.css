@@ -74,31 +74,22 @@ p { line-height: 1.65 }
 .brand img { width: 2.08em; filter: brightness(0) invert(97%) sepia(8%) }
 .brand small { font: 800 .396em/1 "DM Sans", sans-serif; display: flex; gap: .52em; align-items: center; justify-content: space-between; letter-spacing: .21em; margin-top: .5em }
 .brand small::before, .brand small::after { content: ""; flex: 1; height: 1.5px; background: var(--gold) }
-nav { display: flex; gap: clamp(24px, 2.7vw, 46px); margin-right: 2.3vw }
-nav a { position: relative; padding-block: 12px; font-weight: 600; font-size: 15px; transition: color .2s }
+nav { display: flex; gap: clamp(16px, 3vw, 44px); white-space: nowrap }
+nav a { display: flex; align-items: center; position: relative; min-height: 44px; font-weight: 600; font-size: 16px; transition: color .2s }
 nav a[aria-current], nav a:hover { color: var(--gold) }
-.studio-link::before { content: '✦'; margin-right: 5px; color: var(--gold) }
+nav a[aria-current]::after { content: ""; position: absolute; height: 2px; background: currentColor; bottom: 4px; inset-inline: 0 }
 .studio-banner { display: flex; align-items: center; gap: 18px; margin-top: 30px; color: var(--paper); background: #222a23; padding: 26px; border-radius: 10px }
 .studio-banner > .icon { width: 32px; height: 32px; color: var(--gold) }
 .studio-banner strong { display: block; font-size: 22px; margin-bottom: 4px }
 .studio-banner b { color: var(--gold); display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0 }
 .studio-banner:hover b, .design-project { text-decoration: underline; text-underline-offset: 4px }
 .design-project { display: block; font-weight: 650; margin-top: 18px }
-@media (min-width: 961px) and (max-width: 1150px) {
-  nav { gap: 16px }
-  nav a { font-size: 14px }
-  .brand { font-size: 24px }
-}
 @media (max-width: 860px) {
   .studio-banner { display: grid; grid-template-columns: auto 1fr; gap: 14px; padding: 20px }
   .studio-banner b { grid-column: 2; margin-left: 0 }
   .studio-banner strong { font-size: 19px }
   .studio-banner > .icon { width: 22px }
 }
-nav a[aria-current]::after { content: ""; position: absolute; height: 2px; background: currentColor; bottom: 4px; inset-inline: 0 }
-.header-cta { min-height: 45px; padding-inline: 20px; gap: 12px; font-size: 15px }
-.header-cta .icon { width: 18px }
-.menu { display: none }
 
 /* Woodcut */
 .hero {
@@ -256,22 +247,12 @@ footer p { font-size: 14px; color: #c6c6bd }
   .story .actions { column-gap: 14px }
   .button { padding-inline: 20px }
   .header-inner { gap: 12px }
-  nav { margin-right: 0 }
 }
 @media (max-width: 960px) {
   :root { --header: 74px }
   .wrap { width: 90% }
   .brand { font-size: 24px }
-  .header-cta { margin-left: auto; margin-right: 8px; min-height: 41px; font-size: 14px; padding-inline: 16px }
-  .menu { width: 42px; height: 44px; display: grid; align-content: center; justify-content: center; gap: 5px; margin-right: -8px }
-  .menu span { width: 24px; height: 2px; background: currentColor; transition: transform .2s }
-  .menu[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg) }
-  .menu[aria-expanded="true"] span:nth-child(2) { opacity: 0 }
-  .menu[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg) }
-  nav { position: absolute; inset: 100% 0 auto; background: var(--dark); padding: 8px 5% 20px; display: none; max-height: calc(100dvh - var(--header)); overflow: auto; box-shadow: 0 15px 15px #0002 }
-  nav.open, nav a { display: block }
-  nav a { padding: 15px 0; border-top: 1px solid #ffffff30; font-size: 17px }
-  nav a[aria-current]::after { display: none }
+  nav a { font-size: 15px }
   .hero h1 { font-size: 8.3vw }
   .hero::before { background: linear-gradient(90deg, #100e0aea 10%, #100e0abc 40%, #100e0a22 66%, transparent) }
   .hero-art { object-position: 55% center }
@@ -319,9 +300,8 @@ footer p { font-size: 14px; color: #c6c6bd }
 @media (max-width: 640px) {
   :root { --header: 68px; --space: 52px }
   .brand { font-size: clamp(19px, 5.35vw, 24px); gap: .28em }
-  .header-inner { gap: 5px }
-  .header-cta { gap: 6px; font-size: 13px; border-radius: 5px; padding-inline: 12px; min-height: 38px; margin-right: 4px }
-  .header-cta .icon { width: 15px }
+  nav { gap: clamp(14px, 5vw, 24px) }
+  nav a { font-size: 14px }
   .hero { background: #100e0b }
   .hero-art { height: min(68vw, 345px); object-position: 98% 51% }
   .hero::before {
@@ -361,8 +341,11 @@ footer p { font-size: 14px; color: #c6c6bd }
   .projects, .projects:has([hidden]) { grid-template-columns: 1fr }
   .project-caption { font-size: 18px }
 }
+@media (max-width: 520px) {
+  .site-header .brand span { display: none }
+}
 @media (max-width: 374px) {
-  .header-cta .icon { display: none }
+  nav a { font-size: 13px }
   .hero .button { font-size: 13px; gap: 4px }
   .filters { display: grid; grid-template-columns: 1fr 1fr }
   .filters button { font-size: 14px }

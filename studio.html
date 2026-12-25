@@ -32,11 +32,9 @@
         </a>
         <nav aria-label="Main">
           <a href="./">Home</a>
-          <a href="./#work">Our Work</a>
-          <a class="studio-link" href="#studio" aria-current="page">Design Studio</a>
-          <a href="./#contact">Get in Touch</a>
+          <a href="#studio" aria-current="page">Design Studio</a>
+          <a href="./requests.html">Login</a>
         </nav>
-        <a class="button header-cta gold" href="#cart"><svg class="icon" aria-hidden="true"><use href="#cart-icon"/></svg>Cart <span id="count">0</span></a>
       </div>
     </header>
 
@@ -48,7 +46,10 @@
             <h1>Design Studio</h1>
             <p>Pick a piece and material. Your AI agent will draw the engraving with you.</p>
           </div>
-          <button class="underlink" data-dialog="help"><svg class="icon" aria-hidden="true"><use href="#info"/></svg>How it works</button>
+          <div class="studio-actions">
+            <button class="underlink" data-dialog="help"><svg class="icon" aria-hidden="true"><use href="#info"/></svg>How it works</button>
+            <a class="button cart-link gold" href="#cart"><svg class="icon" aria-hidden="true"><use href="#cart-icon"/></svg>Cart <span id="count">0</span></a>
+          </div>
         </div>
         <div class="workbench">
           <div class="stage">
@@ -86,7 +87,9 @@
         </div>
       </section>
       <section id="private" hidden>
-        <a class="underlink back" href="#studio">← Design Studio</a>
+        <div class="studio-actions">
+          <a class="underlink" href="#studio">← Design Studio</a>
+        </div>
         <h1 tabindex="-1" id="page-title"></h1>
         <p role="alert" id="warning"></p>
         <div id="content"></div>

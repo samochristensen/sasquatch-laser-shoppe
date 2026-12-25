@@ -1,6 +1,38 @@
 import { test, expect } from '@playwright/test'
 import jsQR from 'jsqr'
 
+test('the three shop links stay visible from phone to desktop, including the cart and login', async ({ page }) => {
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  const labels = ['Home', 'Design Studio', 'Login']
+  async function checkHeader(current) {
+    await expect(nav.getByRole('link')).toHaveText(labels)
+    await expect(nav.locator('[aria-current="page"]')).toHaveText(current)
+    await expect(page.locator('header button')).toHaveCount(0)
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [1440, 861, 640, 521, 390, 320]) {
+      await page.setViewportSize({ width, height: 844 })
+      await expect(nav).toBeInViewport({ ratio: 1 })
+      const brand = await page.locator('header .brand').boundingBox()
+      expect(brand.x + brand.width).toBeLessThan((await nav.boundingBox()).x)
+    }
+  }
+  await page.goto('/')
+  await checkHeader('Home')
+  await nav.getByText('Design Studio').click()
+  await checkHeader('Design Studio')
+  await page.getByRole('link', { name: 'Cart 0' }).click()
+  await expect(page.locator('#page-title')).toHaveText('Design cart')
+  await checkHeader('Design Studio')
+  await nav.getByText('Design Studio').click()
+  await expect(page.locator('#explore .cart-link')).toBeVisible()
+  await nav.getByText('Login').click()
+  await expect(page.locator('.login')).toBeVisible()
+  await expect(page.locator('#inbox')).toBeHidden()
+  await checkHeader('Login')
+  await nav.getByText('Home').click()
+  await expect(page.locator('#hero-title')).toBeVisible()
+})
+
 test('filter work, view an original, and ask about that piece', async ({ page }) => {
   await page.goto('/')
   const cards = page.locator('.project:visible')
@@ -34,9 +66,8 @@ test('sticker landing and separate paths for families, directors and events', as
     await expect(page.locator('#topic')).toHaveValue(topic)
     await expect(page.locator('#details')).toBeInViewport()
   }
-  await page.locator('.menu').click()
-  await page.locator('nav a[href="#work"]').click()
-  await expect(page.locator('nav')).toBeHidden()
+  await page.getByRole('navigation').getByText('Home').click()
+  await page.getByRole('link', { name: 'View Our Work' }).click()
   await expect(page.locator('#work-title')).toBeInViewport()
 })
 

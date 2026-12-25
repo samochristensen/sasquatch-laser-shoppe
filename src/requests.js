@@ -20,7 +20,7 @@ function hideInbox() {
   $('#large div').replaceChildren()
   change.close()
   $('#requests').replaceChildren()
-  $('#inbox').hidden = $('#signout').hidden = true
+  $('#inbox').hidden = true
   login.hidden = false
   password.value = ''
   password.type = 'password'
@@ -104,7 +104,7 @@ async function load(start) {
     login.hidden = true
     password.value = ''
     $('#change').hidden = !auth
-    $('#inbox').hidden = $('#signout').hidden = false
+    $('#inbox').hidden = false
     $('#prev').hidden = start === 0
     $('#next').hidden = rows.length < 10
     $('#requests').replaceChildren(...rows.map(requestCard))

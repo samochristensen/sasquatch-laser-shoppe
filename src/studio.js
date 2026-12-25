@@ -209,7 +209,7 @@ function displayCart(key, cart) {
   cartKey = key
   currentCart = cart
   $('#count').textContent = cart?.reference ? 0 : cart?.items.length || 0
-  $('.header-cta').href = key ? '#cart=' + key : '#cart'
+  $('.cart-link').href = key ? '#cart=' + key : '#cart'
 }
 
 function remember(key, cart) {
@@ -358,6 +358,7 @@ async function route() {
   const key = page === 'cart' && token !== undefined ? token : cartKey
   explore.hidden = privatePage
   $('#private').hidden = !privatePage
+  $(privatePage ? '#private .studio-actions' : '#explore .studio-actions').append($('.cart-link'))
   $('#warning').textContent = ''
   content.replaceChildren()
   if (privatePage) {

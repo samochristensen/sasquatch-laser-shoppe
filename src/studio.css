@@ -66,13 +66,22 @@ dd { margin: 4px 0 0; font-weight: 750; font-size: 18px }
 .limits summary { cursor: pointer; padding: 14px 0; font-weight: 700 }
 .limits span { font-weight: 500; margin-left: 5px; color: var(--muted) }
 .limits p { color: var(--muted) }
-.agent-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 14px }
-.agent-actions .button, .panel .button { width: 100% }
-.agent-actions .button { font-size: 17px; min-height: 54px }
-.agent-actions .outbound { margin-left: auto; rotate: -45deg }
-.agent-actions .underlink { font-size: 14px; min-height: 44px }
-#claude-hint { width: 100%; margin-top: 10px; text-wrap: balance }
-#claude-hint strong { white-space: nowrap }
+.panel .button { width: 100% }
+.agent-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: -6px 0 8px }
+.agent-heading .subhead { margin: 0 }
+#agents .underlink { font-size: 14px; min-height: 42px }
+#agent-list { display: grid; gap: 9px }
+.agent-row { display: grid; grid-template-columns: 1fr 24% 39%; gap: 10px; align-items: center }
+.agent-row strong { font-size: 17px; letter-spacing: -.03em }
+.agent-row .button { min-height: 44px; padding: 4px; font-size: 15px; gap: 8px; white-space: nowrap }
+.agent-row .icon { width: 17px }
+.agent-row .setup { border-color: #bcb6a8; background: #fff5 }
+.agent-row .setup:hover { border-color: var(--ink) }
+.agent-row .start:not(.gold) { background: var(--forest); color: var(--paper) }
+.agent-row .start:hover { background: var(--gold); color: var(--ink) }
+#agent-hint { margin: 12px 0 16px; line-height: 1.45 }
+#public-endpoint { font: 14px monospace; padding: 10px 6px }
+.setup-steps { padding-left: 18px }
 #specs .specs { margin-top: 8px }
 #availability { font-size: 13px; margin-top: 0 }
 dialog[open] { display: block; width: min(540px, 92%); padding: 36px; overflow-wrap: anywhere }
@@ -167,10 +176,11 @@ textarea::placeholder { color: #747165 }
   #pieces .icon { width: 31px; height: 31px }
   #pieces button[aria-pressed=true]::after { width: 14px; line-height: 14px; font-size: 10px; top: 4px; right: 4px }
   #pieces, #materials { margin-bottom: 18px }
-  .agent-actions .button { font-size: 16px; min-height: 50px }
-  .agent-actions { justify-content: center; column-gap: 20px }
-  .agent-actions .underlink { font-size: 13px }
-  #claude-hint { font-size: 13px }
+  .agent-row { grid-template-columns: 1fr 25% 41%; gap: 6px }
+  .agent-row .button { font-size: 14px; gap: 5px }
+  .agent-row strong { font-size: 16px }
+  #agents .underlink { font-size: 13px }
+  #agent-hint { font-size: 13px }
   .specs { margin-top: 12px }
   dd { font-size: 16px }
   dialog[open] { padding: 28px 20px }

@@ -67,15 +67,18 @@
             <div id="pieces" role="group" aria-label="Piece"></div>
             <h2 class="subhead">Material</h2>
             <div id="materials" role="group" aria-label="Material"></div>
-            <div class="agent-actions" id="agents">
-              <a id="claude-add" class="button gold" target="_blank" rel="noopener noreferrer">
-                <svg class="icon" aria-hidden="true"><use href="#link"/></svg>Add to Claude
-                <svg class="icon outbound" aria-hidden="true"><use href="#arrow"/></svg>
-              </a>
-              <p id="claude-hint" class="small centered" role="status">First time? Choose <strong>Continue</strong> → <strong>Confirm and add</strong> → <strong>Connect</strong> in Claude, then return here.</p>
-              <a id="claude-start" class="underlink" target="_blank" rel="noopener noreferrer">Start in Claude ↗</a>
-              <button id="connect" class="underlink" data-dialog="setup" disabled>ChatGPT &amp; other agents</button>
-            </div>
+            <section id="agents" aria-labelledby="agents-title">
+              <div class="agent-heading">
+                <h2 class="subhead" id="agents-title">Design with</h2>
+                <button id="connect" class="underlink" data-dialog="setup" disabled>Manual setup</button>
+              </div>
+              <div id="agent-list"></div>
+              <p id="agent-hint" class="small" role="status">Set up once. Claude fills in the URL. For ChatGPT and Grok, paste the URL we copy into the custom connector form and choose no authentication.</p>
+              <div id="agent-recovery" hidden>
+                <input readonly id="public-endpoint" aria-label="Public shop server URL">
+                <a id="continue-setup" class="underlink" target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </section>
             <div id="specs"></div>
             <p class="small" id="availability" role="status">Tyler quotes each piece and arranges payment separately.</p>
           </div>
@@ -100,22 +103,26 @@
     <dialog id="help" aria-labelledby="help-title">
       <h2 id="help-title">How it works</h2>
       <ol>
-        <li><strong>Connect once.</strong> Select Add to Claude, then Continue → Confirm and add → Connect. For another app, select ChatGPT &amp; other agents.</li>
-        <li><strong>Create together.</strong> Start in Claude or use the starter prompt in your agent. Describe your idea. Your agent checks the laser limits, draws your design and gives you a private preview.</li>
+        <li><strong>Connect once.</strong> Choose Set up beside your agent. Claude fills in the shop details. For ChatGPT or Grok, paste the copied server URL in the custom connector form. Select no authentication if asked.</li>
+        <li><strong>Create together.</strong> Choose Start design and describe your idea in the chat. Your agent checks the laser limits, draws your design and gives you a private preview.</li>
         <li><strong>Confirm in chat.</strong> Ask for revisions or approve that preview. Your agent adds the approved design to a cart and shares the link with you.</li>
         <li><strong>Ask for a quote.</strong> Open the cart link to set quantities and send Tyler your details. He’ll confirm pricing and arrange payment directly.</li>
       </ol>
       <p>Don’t have an agent? <a href="./#contact">Tell Tyler about your idea.</a></p>
     </dialog>
     <dialog id="setup" aria-labelledby="setup-title">
-      <h2 id="setup-title">ChatGPT &amp; other agents</h2>
-      <p>Copy the URL. In <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">ChatGPT Plugins ↗</a>, choose <strong>+ → Add custom MCP server</strong> if available. Choose <strong>No authentication</strong>.</p>
-      <p class="small">Other MCP apps use Streamable HTTP with no API key.</p>
+      <h2 id="setup-title">Manual setup</h2>
+      <p>Add <strong>Sasquatch Laser Shoppe</strong> using Streamable HTTP and <strong>No authentication</strong>.</p>
       <div class="copy-row">
         <textarea readonly rows="3" aria-label="MCP server URL" id="endpoint"></textarea>
         <button class="button ink" data-copy="endpoint">Copy URL</button>
       </div>
       <p class="small" id="local" hidden>This local server works with an agent running on this computer.</p>
+      <ul class="setup-steps">
+        <li><a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">ChatGPT Plugins ↗</a> → Add → Add custom MCP server</li>
+        <li><a href="https://grok.com/connectors" target="_blank" rel="noopener noreferrer">Grok Connectors ↗</a> → New Connector → Custom</li>
+        <li><a id="manual-claude" target="_blank" rel="noopener noreferrer">Claude ↗</a> → Continue → Confirm and add → Connect</li>
+      </ul>
       <h3>Start designing</h3>
       <p>Enable the shop in your chat, then send this prompt with your idea.</p>
       <textarea id="prompt" rows="5" aria-label="Starter prompt" readonly></textarea>

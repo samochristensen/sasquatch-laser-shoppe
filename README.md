@@ -16,18 +16,21 @@ Use Node 22.13+ (24 recommended) and npm. Run `npm ci`, then `npm run dev`. Open
 - `npm run build` generates the static files in `dist/`.
 - `npm run preview` serves the last build with the shop API locally.
 - `npm start` serves the built site and service on `http://127.0.0.1:3000` by default.
-- `npm test` builds and tests in installed Google Chrome with a separate in-memory shop. It checks the original site and QR codes, both MCP protocol generations, mobile setup, approvals, private carts, conflicting edits, quotes and owner access. A temporary database tests restarts. The Claude navigation test intercepts outbound links locally.
+- `npm test` builds and tests in installed Google Chrome with a separate in-memory shop. It checks the original site and QR codes, both MCP protocol generations, mobile setup, approvals, private carts, conflicting edits, quotes and owner access. A temporary database tests restarts. The agent navigation tests intercept outbound links locally.
 
 ## Design with an agent
 
-1. Choose a piece and material in the studio. For first-time Claude setup, select **Add to Claude** → **Continue** → **Confirm and add** → **Connect**. Return to the studio. For another app, select **ChatGPT & other agents** and copy the MCP URL into that app’s custom server settings.
-2. Select **Start in Claude** or copy the starter prompt for your agent. Add your idea in the chat. The customer’s agent draws the design. Studio samples are illustrations.
+1. Choose a piece and material in the studio. The first time, select **Set up** beside your agent and confirm the connection. Account and workspace permissions may affect availability.
+   - Claude fills in the server details. Choose **Continue** → **Confirm and add** → **Connect**.
+   - [ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) opens Plugins. Choose **Add** → **Add custom MCP server**, enter Sasquatch Laser Shoppe, paste the copied URL and choose **No authentication**.
+   - [Grok](https://docs.grok.com/grok/connectors) opens Connectors. Choose **New Connector** → **Custom**, paste the copied URL and choose no authentication if asked.
+2. Return to the studio and select **Start design** beside your agent. Add your idea to the starter message. Use **Manual setup** for another agent or if the message is blank. The customer’s agent draws the design. Studio samples are illustrations.
 3. Review the private preview and confirm in chat. The agent adds the approved version to a cart and returns a private link. To group several pieces, ask it to reuse the cart in the same conversation.
 4. Open the cart link, adjust quantities and send the quote request. This locks the cart and puts the request in Tyler’s inbox. There is no automatic email, charge or production order.
 
 ### MCP tools
 
-Local development serves `/mcp`, for example `http://127.0.0.1:3000/mcp` after `npm start`. Use the manual setup dialog for local clients. The Claude shortcut always points to the public shop. The server uses the official SDK's stateless HTTP handler for both the 2026-07-28 `server/discover` exchange and older `initialize` clients.
+Local development serves `/mcp`, for example `http://127.0.0.1:3000/mcp` after `npm start`. Use the manual setup dialog for local clients. All hosted agent shortcuts point to the public shop. The server uses the official SDK's stateless HTTP handler for both the 2026-07-28 `server/discover` exchange and older `initialize` clients.
 
 | Tool | Purpose |
 | --- | --- |

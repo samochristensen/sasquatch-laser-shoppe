@@ -11,33 +11,84 @@ let currentCart
 let selected = { product: 'cutting_board', material: 'maple' }
 let routeId = 0
 
-// Claude fetches the server remotely. Never send it a local preview URL or any private fragment.
-const addClaude = $('#claude-add')
-const startClaude = $('#claude-start')
-const install = new URL('https://claude.ai/customize/connectors')
-install.searchParams.set('modal', 'add-custom-connector')
-install.searchParams.set('connectorName', 'Sasquatch Laser Shoppe')
-install.searchParams.set('connectorUrl', 'https://sasquatchlaser.com/mcp')
-addClaude.href = install.href
-
-// Opening another tab does not tell us if the customer finished setup.
-function offerChat(setup) {
-  $('#claude-hint').textContent = setup
-    ? 'Finish setup in Claude with Connect, then come back to start your design.'
-    : 'Your piece and material are in the starter message. Add your idea in Claude.'
-  if (startClaude.classList.contains('button')) return
-  $('#agents').prepend(startClaude)
-  startClaude.className = 'button gold'
-  addClaude.className = 'underlink'
-  addClaude.textContent = 'Add to Claude ↗'
-  $('#claude-hint').after(addClaude)
-}
-addClaude.addEventListener('click', () => offerChat(true))
-startClaude.addEventListener('click', () => {
-  offerChat()
-  try { localStorage.setItem('sasquatch.preferClaude', '1') } catch { /* Optional preference. */ }
+// Hosted agents need the public endpoint. Never include a local URL, cart or proof token.
+const publicMcp = 'https://sasquatchlaser.com/mcp'
+const claudeSetup = new URL('https://claude.ai/customize/connectors')
+claudeSetup.search = new URLSearchParams({
+  modal: 'add-custom-connector', connectorName: 'Sasquatch Laser Shoppe', connectorUrl: publicMcp,
 })
-try { if (localStorage.getItem('sasquatch.preferClaude')) offerChat() } catch { /* Private browsing. */ }
+const agents = [
+  {
+    id: 'claude', name: 'Claude', setup: claudeSetup.href, chat: 'https://claude.ai/new?q=',
+    steps: 'In Claude, choose Continue → Confirm and add → Connect. Then return here to start.',
+  },
+  {
+    id: 'chatgpt', name: 'ChatGPT', setup: 'https://chatgpt.com/plugins', chat: 'https://chatgpt.com/?prompt=',
+    steps: 'In ChatGPT, choose Add → Add custom MCP server. Name it Sasquatch Laser Shoppe, paste the URL and select No authentication.',
+  },
+  {
+    id: 'grok', name: 'Grok', setup: 'https://grok.com/connectors', chat: 'https://grok.com/?q=',
+    steps: 'In Grok, choose New Connector → Custom. Paste the URL, name it Sasquatch Laser Shoppe and choose no authentication if asked.',
+  },
+]
+$('#manual-claude').href = claudeSetup.href
+$('#public-endpoint').value = publicMcp
+$('#public-endpoint').onclick = event => event.target.select()
+const hint = $('#agent-hint')
+let lastAction = 0
+
+function suggestStart(id) {
+  // A click is a preference, never evidence that the provider finished connecting.
+  for (const link of document.querySelectorAll('#agent-list .start')) {
+    link.classList.toggle('gold', link.id === id + '-start')
+  }
+}
+
+async function setupAgent(agent, event) {
+  const action = ++lastAction
+  suggestStart(agent.id)
+  $('#agent-recovery').hidden = true
+  hint.textContent = agent.steps
+  if (agent.id === 'claude') return
+  // Start the clipboard write during the original click, before the new tab gets focus.
+  if (!navigator.clipboard?.writeText) event.preventDefault()
+  try {
+    await navigator.clipboard.writeText(publicMcp)
+    if (action === lastAction) hint.textContent = 'Server URL copied. ' + agent.steps
+  } catch {
+    if (action !== lastAction) return
+    hint.textContent = 'Copy the URL below manually. ' + agent.steps
+    $('#continue-setup').href = agent.setup
+    $('#continue-setup').textContent = 'Open ' + agent.name + ' setup ↗'
+    $('#agent-recovery').hidden = false
+    $('#public-endpoint').select()
+  }
+}
+
+for (const agent of agents) {
+  const row = document.createElement('div')
+  row.className = 'agent-row'
+  row.innerHTML = `<strong>${agent.name}</strong>
+    <a class="button setup" id="${agent.id}-add" target="_blank" rel="noopener noreferrer"
+       aria-label="Set up ${agent.name}" aria-describedby="agent-hint">Set up <span aria-hidden="true">↗</span></a>
+    <a class="button start" id="${agent.id}-start" target="_blank" rel="noopener noreferrer"
+       aria-label="Start design in ${agent.name}">Start design <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>`
+  const setup = row.querySelector('.setup')
+  setup.href = agent.setup
+  setup.title = agent.id === 'claude' ? agent.steps : 'Copy the server URL and open setup. ' + agent.steps
+  setup.onclick = event => setupAgent(agent, event)
+  row.querySelector('.start').onclick = () => {
+    ++lastAction
+    suggestStart(agent.id)
+    $('#agent-recovery').hidden = true
+    hint.textContent = 'Add your idea in ' + agent.name + '. If your message is blank, open Manual setup and copy the starter prompt.'
+    try { localStorage.setItem('sasquatch.agent', agent.id) } catch { /* Optional preference. */ }
+  }
+  $('#agent-list').append(row)
+}
+try {
+  suggestStart(localStorage.getItem('sasquatch.agent') || (localStorage.getItem('sasquatch.preferClaude') && 'claude'))
+} catch { /* Private browsing. */ }
 
 function select(product, material) {
   const p = products[product]
@@ -66,9 +117,9 @@ function select(product, material) {
   $('#reference img').alt = p.caption
   $('#reference p').textContent = p.caption
   const piece = `${product === 'earrings' ? 'a pair of matching' : 'a'} ${material} ${p.name.toLowerCase()}`
-  const prompt = `Help me design ${piece} with Sasquatch Laser Shoppe. Use get_constraints for ${product} and ask about my idea. Draw the artwork yourself and show me the private preview_design link. Make any revisions I request. Wait for my explicit approval of the exact preview before submit_design, then share my private cart link. If you cannot access the shop tools, help me enable the connector first.`
+  const prompt = `Help me design ${piece} with Sasquatch Laser Shoppe. Use get_constraints for ${product} and ask about my idea. Draw the artwork yourself and show me the private preview_design link. Make any revisions I request. Wait for my explicit approval of the exact preview before submit_design, then share my private cart link. If the tools are unavailable, first help me connect to ${publicMcp} with no authentication.`
   $('#prompt').value = prompt
-  startClaude.href = 'https://claude.ai/new?q=' + encodeURIComponent(prompt)
+  for (const agent of agents) $('#' + agent.id + '-start').href = agent.chat + encodeURIComponent(prompt)
 }
 
 for (const [id, p] of Object.entries(products)) {

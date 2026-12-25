@@ -61,39 +61,78 @@ test('studio setup retains material and offers the running endpoint on mobile', 
   expect(errors).toEqual([])
 })
 
-test('Claude setup and returning design links need no manual URL or prompt entry', async ({ page, context }) => {
-  // Keep this test entirely local, including the two external navigation targets.
-  await context.route('https://claude.ai/**', route => route.fulfill({ contentType: 'text/html', body: 'test' }))
-  await page.setViewportSize({ width: 375, height: 812 })
-  await page.goto('/studio.html#earrings')
-  await page.getByRole('button', { name: 'Brass' }).click()
-  const open = async id => {
-    const popup = page.waitForEvent('popup')
-    await page.locator(id).click()
-    const tab = await popup
-    await tab.waitForLoadState()
-    const url = new URL(tab.url())
-    expect(url.origin).toBe('https://claude.ai')
-    await tab.close()
-    return url
-  }
-  const setup = await open('#claude-add')
-  expect(setup.pathname).toBe('/customize/connectors')
-  expect(Object.fromEntries(setup.searchParams)).toEqual({
-    modal: 'add-custom-connector', connectorName: 'Sasquatch Laser Shoppe', connectorUrl: 'https://sasquatchlaser.com/mcp',
+const providers = [
+  ['Claude', 'https://claude.ai/customize/connectors', '/new', 'q'],
+  ['ChatGPT', 'https://chatgpt.com/plugins', '/', 'prompt'],
+  ['Grok', 'https://grok.com/connectors', '/', 'q'],
+]
+for (const [name, setupUrl, chatPath, parameter] of providers) {
+  test(name + ' setup and returning design links preserve the selected piece', async ({ page, context }) => {
+    // Don't send a message or create any live connections during tests.
+    await context.route('https://**', route => route.fulfill({ contentType: 'text/html', body: 'test' }))
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copied = text } } })
+    })
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto('/studio.html#earrings')
+    await page.getByRole('button', { name: 'Brass' }).click()
+    const open = async label => {
+      const popup = page.waitForEvent('popup')
+      await page.getByRole('link', { name: label, exact: true }).click()
+      const tab = await popup
+      await tab.waitForLoadState()
+      const url = new URL(tab.url())
+      expect(url.origin).toBe(new URL(setupUrl).origin)
+      expect(await tab.evaluate(() => window.opener)).toBeNull()
+      await tab.close()
+      await page.bringToFront()
+      return url
+    }
+    const setup = await open('Set up ' + name)
+    expect(setup.origin + setup.pathname).toBe(setupUrl)
+    if (name === 'Claude') {
+      expect(Object.fromEntries(setup.searchParams)).toEqual({
+        modal: 'add-custom-connector', connectorName: 'Sasquatch Laser Shoppe', connectorUrl: 'https://sasquatchlaser.com/mcp',
+      })
+      expect(await page.evaluate(() => window.copied)).toBeUndefined()
+    } else {
+      expect(setup.search).toBe('')
+      expect(await page.evaluate(() => window.copied)).toBe('https://sasquatchlaser.com/mcp')
+      await expect(page.locator('#agent-hint')).toContainText('Server URL copied')
+      await expect(page.locator('#agent-hint')).toContainText(name === 'Grok' ? 'New Connector' : 'No authentication')
+    }
+    const startLabel = 'Start design in ' + name
+    await expect(page.locator('#agents .gold')).toHaveAccessibleName(startLabel)
+    const chat = await open(startLabel)
+    expect(chat.pathname).toBe(chatPath)
+    const prompt = chat.searchParams.get(parameter)
+    expect(prompt).toBe(await page.locator('#prompt').inputValue())
+    expect(prompt).toContain('matching brass earrings')
+    expect(prompt).toContain('https://sasquatchlaser.com/mcp')
+    for (const phrase of ['get_constraints', 'preview_design', 'explicit approval', 'submit_design']) expect(prompt).toContain(phrase)
+    await page.reload()
+    await expect(page.locator('#agents .gold')).toHaveAccessibleName(startLabel)
+    await page.getByRole('button', { name: 'Cutting board' }).click()
+    const link = page.getByRole('link', { name: startLabel })
+    expect(new URL(await link.getAttribute('href')).searchParams.get(parameter)).toContain('maple cutting board')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
   })
-  await expect(page.locator('#agents .gold')).toHaveText('Start in Claude ↗')
-  await expect(page.locator('#claude-add')).toBeVisible()
-  const chat = await open('#claude-start')
-  expect(chat.pathname).toBe('/new')
-  const prompt = chat.searchParams.get('q')
-  expect(prompt).toContain('matching brass earrings')
-  for (const phrase of ['get_constraints', 'preview_design', 'explicit approval', 'submit_design']) expect(prompt).toContain(phrase)
-  await page.reload()
-  await expect(page.locator('#agents .gold')).toHaveText('Start in Claude ↗')
-  await page.getByRole('button', { name: 'Cutting board' }).click()
-  expect(new URL(await page.locator('#claude-start').getAttribute('href')).searchParams.get('q')).toContain('maple cutting board')
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+}
+
+test('blocked clipboard offers the public URL and a recovery link for either connector', async ({ page, context }) => {
+  await context.route('https://**', route => route.abort())
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.setViewportSize({ width: 320, height: 744 })
+  await page.goto('/studio.html')
+  for (const [name, target] of providers.slice(1)) {
+    await page.getByRole('link', { name: 'Set up ' + name }).click()
+    await expect(page.locator('#public-endpoint')).toBeVisible()
+    await expect(page.locator('#public-endpoint')).toHaveValue('https://sasquatchlaser.com/mcp')
+    await expect(page.locator('#continue-setup')).toHaveAttribute('href', target)
+    await expect(page.locator('#agent-hint')).toContainText('manually')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+    expect(context.pages()).toHaveLength(1)
+  }
 })
 
 test('current MCP discovery leads to working tools, private preview and approved cart', async ({ baseURL, request }) => {

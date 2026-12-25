@@ -202,6 +202,8 @@ async function mutate(path, body, trigger) {
 
 async function route() {
   const id = ++routeId
+  // Agent links may replace only the fragment while a setup or zoom dialog is open.
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
   const [page, token] = location.hash.slice(1).split('=')
   const privatePage = page === 'proof' || page === 'cart'
   const key = page === 'cart' && token !== undefined ? token : cartKey

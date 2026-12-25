@@ -106,8 +106,12 @@ test('MCP discovery and example artwork for each product; reject unapproved, cha
 test('customer approves a preview, edits a shared cart, recovers a stale form and sends Tyler a locked request', async ({ page, baseURL, request }) => {
   const client = await connect(baseURL)
   const first = await tool(client, 'preview_design', sample)
+  await page.goto('/studio.html')
+  await page.locator('#connect').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
   await page.goto(first.previewUrl)
   await expect(page.getByText('Ready for review')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('.proof text')).toHaveText('K & T <pine>')
   const { cartKey, cartUrl } = await tool(client, 'submit_design', { draftId: first.draftId, confirmed: true })
   const second = await tool(client, 'preview_design', {

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "VITE_SHOP_SERVICE=https://sasquatch-laser-shoppe.sam858.chatgpt.site/design VITE_MCP_URL=/mcp npm run build",
+  "rewrites": [
+    {
+      "source": "/mcp",
+      "destination": "https://sasquatch-laser-shoppe.sam858.chatgpt.site/design/mcp"
+    }
+  ]
+}

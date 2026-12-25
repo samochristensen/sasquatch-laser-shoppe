@@ -18,8 +18,13 @@ async function api(path, key, method = 'GET', body, expected = 200) {
   return response.json()
 }
 
-const { mcp } = await api('studio')
-assert.equal(mcp, service + '/mcp')
+const studio = await api('studio')
+assert.equal(studio.mcp, service + '/mcp')
+// Optional separate front door. Prove that it shares drafts and carts with the service.
+const mcp = process.argv[3] || studio.mcp
+const get = await fetch(mcp, { redirect: 'manual' })
+assert.equal(get.status, 405, 'MCP must accept POST directly without redirecting clients')
+assert.equal(get.headers.get('allow'), 'POST')
 assert.equal((await fetch(mcp, { headers: { Origin: 'https://other.example' } })).status, 403)
 const options = await fetch(service + '/api/cart', {
   method: 'OPTIONS', headers: { Origin: domain, 'Access-Control-Request-Method': 'PATCH',

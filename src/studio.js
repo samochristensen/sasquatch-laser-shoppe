@@ -77,7 +77,14 @@ for (const button of document.querySelectorAll('[data-copy]')) {
   }
 }
 
-api('studio').then(({ mcp }) => {
+async function agentEndpoint() {
+  // Only deployments that route MCP themselves set this. Pages needs the service URL.
+  const endpoint = import.meta.env.VITE_MCP_URL
+  if (endpoint) return new URL(endpoint, location.origin).href
+  return (await api('studio')).mcp
+}
+
+agentEndpoint().then(mcp => {
   $('#endpoint').value = mcp
   $('#local').hidden = !mcp.startsWith('http://')
   $('#connect').disabled = false

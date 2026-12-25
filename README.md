@@ -105,6 +105,24 @@ To keep the existing Pages storefront, host the complete Node service on a secon
 
 The contact details and original product photos come from the January 2025 guide. Prices were left out. The large images are illustrations, including the event scene and gallery previews. The project dialogs and memorial section identify the original photos.
 
+## Print more QR codes
+
+1. In [Login](https://sasquatchlaser.com/requests.html), sign in and choose **Print more QR codes**. Pick Home, Design Studio, a specific piece or a shop section. Scan the preview to check the destination. These codes always use the public shop domain.
+2. Match the Avery number on the box to the US Letter layout. For a partial sheet, choose the first unused sticker and the quantity. Positions run across each row from the top left. **Full sheet** fills every position again.
+3. Choose **Print sheet** or **Download PDF**. Print at actual size (100%) without margins, scaling, headers or footers. Hold a plain-paper test against the sheet to check alignment. The outlines in the preview stay off the printed sheet.
+4. Use **Download QR only** for a standalone PNG or **Sticker PNG** for one finished label. Use the PDF for exact physical sizing.
+
+| Avery template | Label size in inches | Stickers per sheet |
+| --- | --- | --- |
+| [18262](https://www.avery.com/templates/18262) / 5162 / 8162 | 4 × 1⅓ | 14 |
+| [5160](https://www.avery.com/templates/5160) / 8160 | 2⅝ × 1 | 30 |
+| [5163](https://www.avery.com/templates/5163) / 8163 | 4 × 2 | 10 |
+| [5164](https://www.avery.com/templates/5164) / 8164 | 4 × 3⅓ | 6 |
+| [22806](https://www.avery.com/templates/22806) / 22816 | 2 square | 12 |
+| [22807](https://www.avery.com/templates/22807) / 22817 | 2 round | 12 |
+
+The label maker uses a fixed list of public destinations in `src/labels.js`. Keep private previews, carts, account links and customer details out of the list. The browser creates the codes and PDFs locally.
+
 ## Packaging
 
 The landing link for families is the published site address followed by `#memorials`. Keep this anchor stable for printed stickers.

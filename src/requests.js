@@ -12,9 +12,44 @@ let auth
 let localKey
 let offset = 0
 let generation = 0
+let printerReady = false
+
+function showPrinter(open) {
+  document.body.classList.toggle('printing-labels', open)
+  $('#qr-maker').hidden = $('#qr-back').hidden = !open
+  $('#quotes').hidden = open
+  $('h1').textContent = open ? 'Print more QR codes' : 'Quote requests'
+}
+
+$('#qr-open').onclick = async () => {
+  const request = generation
+  warning.textContent = ''
+  $('#qr-open').disabled = true
+  try {
+    if (!printerReady) {
+      const { initLabels } = await import('./labels.js')
+      await initLabels()
+      printerReady = true
+    }
+    if (request !== generation || $('#inbox').hidden) return
+    showPrinter(true)
+    $('h1').focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+  } catch {
+    warning.textContent = 'Could not load the QR generator. Check your connection and try again.'
+  } finally {
+    $('#qr-open').disabled = false
+  }
+}
+$('#qr-back').onclick = () => {
+  showPrinter(false)
+  $('#qr-open').focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+}
 
 function hideInbox() {
   generation++
+  showPrinter(false)
   localKey = null
   $('#large').close()
   $('#large div').replaceChildren()

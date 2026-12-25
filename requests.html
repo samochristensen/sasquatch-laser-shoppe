@@ -9,6 +9,7 @@
     <link rel="icon" href="images/mark.png">
     <link rel="stylesheet" href="./src/style.css">
     <link rel="stylesheet" href="./src/studio.css">
+    <link rel="stylesheet" href="./src/labels.css">
     <script type="module" src="./src/requests.js"></script>
   </head>
   <body>
@@ -26,7 +27,8 @@
       </div>
     </header>
     <main class="wrap studio requests-page">
-      <h1>Quote requests</h1>
+      <button id="qr-back" class="underlink" hidden>← Quote requests</button>
+      <h1 tabindex="-1">Quote requests</h1>
       <p id="warning" role="alert"></p>
       <p id="login-status" class="small" role="status">Checking sign-in…</p>
       <button id="retry-login" class="underlink" hidden>Try again</button>
@@ -44,15 +46,60 @@
         <button type="submit" class="button gold">Sign in</button>
       </form>
       <section id="inbox" hidden>
-        <p>Check fit, text and line weights before production. Contact each customer directly to confirm their quote and payment.</p>
-        <div class="actions">
-          <button id="refresh" class="underlink">Refresh</button>
-          <button id="prev" class="underlink">← Newer</button>
-          <button id="next" class="underlink">Older →</button>
-          <button id="change" class="underlink" hidden>Change password</button>
-          <button id="signout" class="underlink">Sign out</button>
+        <div id="quotes">
+          <p>Check fit, text and line weights before production. Contact each customer directly to confirm their quote and payment.</p>
+          <div class="actions">
+            <button id="qr-open" class="button gold">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 4h3m4 0v-.1M21 14v-.1"/></svg>
+              Print more QR codes
+            </button>
+            <button id="refresh" class="underlink">Refresh</button>
+            <button id="prev" class="underlink">← Newer</button>
+            <button id="next" class="underlink">Older →</button>
+            <button id="change" class="underlink" hidden>Change password</button>
+            <button id="signout" class="underlink">Sign out</button>
+          </div>
+          <div id="requests"></div>
         </div>
-        <div id="requests"></div>
+        <div id="qr-maker" hidden>
+          <div class="qr-controls">
+            <label for="qr-page">Where should the code open?</label>
+            <select id="qr-page"></select>
+            <a id="qr-link" target="_blank" rel="noopener noreferrer"></a>
+            <div class="qr-preview"><img id="qr-sticker" alt="Sticker preview"></div>
+            <div class="qr-downloads">
+              <a id="qr-png" class="underlink" download>Download QR only</a>
+              <a id="sticker-png" class="underlink" download>Sticker PNG</a>
+            </div>
+            <label for="qr-template">Avery template</label>
+            <select id="qr-template"></select>
+            <div class="qr-range">
+              <div>
+                <label for="qr-first">Start at sticker</label>
+                <select id="qr-first"></select>
+              </div>
+              <div>
+                <label for="qr-count">Quantity</label>
+                <select id="qr-count"></select>
+              </div>
+              <button class="underlink" id="qr-fill">Full sheet</button>
+            </div>
+            <div class="qr-actions">
+              <button class="button gold" id="qr-print">Print sheet</button>
+              <button class="button ink" id="qr-pdf">Download PDF</button>
+            </div>
+            <p class="small">Print on US Letter at 100% (actual size). Turn off margins, headers and footers. Test on plain paper and scan a code before loading labels.</p>
+            <p class="error" id="qr-error" role="alert"></p>
+          </div>
+          <div class="stage qr-stage">
+            <div class="stage-head">
+              <span class="stage-label">Sheet preview</span>
+              <span id="qr-total" role="status"></span>
+            </div>
+            <div id="qr-sheet" aria-hidden="true"></div>
+            <p>Stickers run left to right, then down.</p>
+          </div>
+        </div>
       </section>
     </main>
     <dialog id="change-password" aria-labelledby="change-heading">

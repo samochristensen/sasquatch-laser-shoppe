@@ -1,4 +1,4 @@
-import QRCode from 'qrcode'
+import { drawCode } from './qr.js'
 
 const site = document.querySelector('#site')
 const preview = document.querySelector('#label')
@@ -25,7 +25,6 @@ function memorialUrl(value) {
   }
 }
 
-// Draw whole QR modules on integer pixels and leave the surrounding four modules blank.
 function labelImage(value) {
   const canvas = document.createElement('canvas')
   canvas.width = 900
@@ -33,15 +32,7 @@ function labelImage(value) {
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = 'white'
   ctx.fillRect(0, 0, 900, 450)
-  ctx.fillStyle = '#111'
-  const { modules } = QRCode.create(value, { errorCorrectionLevel: 'M' })
-  const unit = Math.floor(408 / (modules.size + 8))
-  const offset = Math.floor((450 - modules.size * unit) / 2)
-  for (let row = 0; row < modules.size; row++) {
-    for (let col = 0; col < modules.size; col++) {
-      if (modules.get(row, col)) ctx.fillRect(455 + offset + col * unit, offset + row * unit, unit, unit)
-    }
-  }
+  drawCode(ctx, value, 680, 225, 408)
   ctx.drawImage(logo, 49, 48, 121, 121)
   ctx.textAlign = 'center'
   ctx.font = '58px Anton'

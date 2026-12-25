@@ -127,8 +127,16 @@ textarea::placeholder { color: #747165 }
 .receipt a { margin-inline: 10px }
 .error, #warning { color: #972914; font-weight: 650 }
 .error:not(:empty), #warning:not(:empty) { margin-top: 16px }
-.login { max-width: 460px }
-.login label { margin-top: 0 }
+.requests-page:has(.login:not([hidden])) { max-width: 500px }
+.requests-page:has(.login:not([hidden])) h1 { font-size: clamp(38px, 8vw, 62px); text-align: center }
+.login { margin: 26px auto 0 }
+.login .subhead { margin-bottom: 18px }
+.password-field { position: relative }
+.password-field #key { padding-right: 72px }
+#show-password { position: absolute; right: 0; inset-block: 0; padding-inline: 16px }
+#change { margin-left: auto }
+#change-password .button { margin-top: 20px; width: 100% }
+#login-status:empty { margin: 0 }
 #inbox .actions { margin-block: 12px 22px }
 .request { margin-bottom: 24px }
 .request-head { display: flex; align-items: center; gap: 20px; flex-wrap: wrap }

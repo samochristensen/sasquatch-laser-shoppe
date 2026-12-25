@@ -11,3 +11,4 @@ playwright-report/
 .env
 .env.*
 .shop-service.local/
+/supabase/.temp/

@@ -1,7 +1,65 @@
 import { $, api, designCard, download } from './shop.js'
+import { createClient } from '@supabase/supabase-js'
 
-let key
+const login = $('.login')
+const submit = login.querySelector('[type=submit]')
+const status = $('#login-status')
+const warning = $('#warning')
+const password = $('#key')
+const change = $('#change-password')
+const storageKey = 'sasquatch.inbox'
+let auth
+let localKey
 let offset = 0
+let generation = 0
+
+function hideInbox() {
+  generation++
+  localKey = null
+  $('#large').close()
+  $('#large div').replaceChildren()
+  change.close()
+  $('#requests').replaceChildren()
+  $('#inbox').hidden = $('#signout').hidden = true
+  login.hidden = false
+  password.value = ''
+  password.type = 'password'
+  $('#show-password').textContent = 'Show'
+  status.textContent = ''
+}
+
+async function signOut() {
+  hideInbox()
+  if (!auth) return
+  submit.disabled = true
+  try {
+    const { error } = await auth.signOut({ scope: 'local' })
+    if (error) throw error
+  } catch {
+    warning.textContent = 'Signed out of this tab. Could not reach the sign-in service.'
+  } finally {
+    // Also clear this tab on a network failure.
+    try { sessionStorage.removeItem(storageKey) } catch { /* memory-only session */ }
+    submit.disabled = false
+  }
+}
+
+async function inbox(path, method, body) {
+  const request = generation
+  const key = auth ? (await auth.getSession()).data.session?.access_token : localKey
+  if (request !== generation) return
+  if (!key) {
+    hideInbox()
+    throw new Error('Sign in again to open the inbox.')
+  }
+  try {
+    return await api(path, key, method, body)
+  } catch (error) {
+    if (request !== generation) return
+    if (error.status === 401 || error.status === 403) await signOut()
+    throw error
+  }
+}
 
 function requestCard({ reference, customer, date, reviewed, items }) {
   const panel = document.createElement('article')
@@ -21,7 +79,7 @@ function requestCard({ reference, customer, date, reviewed, items }) {
     checkbox.disabled = true
     $('#warning').textContent = ''
     try {
-      await api('requests', key, 'PATCH', { reference, reviewed: checkbox.checked })
+      await inbox('requests', 'PATCH', { reference, reviewed: checkbox.checked })
     } catch (error) {
       checkbox.checked = !checkbox.checked
       $('#warning').textContent = error.message
@@ -38,13 +96,14 @@ function requestCard({ reference, customer, date, reviewed, items }) {
 
 async function load(start) {
   $('#warning').textContent = ''
-  const login = key
+  const request = ++generation
   try {
-    const rows = await api('requests?offset=' + start, key)
-    if (login !== key) return
+    const rows = await inbox('requests?offset=' + start)
+    if (request !== generation || !rows) return
     offset = start
-    $('.login').hidden = true
-    $('#key').value = ''
+    login.hidden = true
+    password.value = ''
+    $('#change').hidden = !auth
     $('#inbox').hidden = $('#signout').hidden = false
     $('#prev').hidden = start === 0
     $('#next').hidden = rows.length < 10
@@ -53,22 +112,108 @@ async function load(start) {
     window.scrollTo(0, 0)
   } catch (error) {
     $('#warning').textContent = error.message
+    if ($('#inbox').hidden) login.hidden = false
   }
 }
 
-$('.login').onsubmit = event => {
+async function setup() {
+  $('#retry-login').hidden = true
+  warning.textContent = ''
+  status.textContent = 'Checking sign-in…'
+  try {
+    const config = await api('inbox-auth')
+    if (config.provider === 'supabase') {
+      let storage
+      try { storage = window.sessionStorage } catch { /* use memory */ }
+      auth = createClient(config.url, config.key, {
+        auth: { storage, storageKey, persistSession: !!storage, detectSessionInUrl: false },
+      }).auth
+      auth.onAuthStateChange(event => {
+        if (event === 'SIGNED_OUT') hideInbox()
+      })
+      if ((await auth.getSession()).data.session) {
+        await load(0)
+        return
+      }
+    } else if (config.provider === 'local') {
+      $('#account-fields').hidden = $('#email').disabled = true
+      $('#password-label').textContent = 'Shop key'
+      submit.textContent = 'Open inbox'
+    } else throw new Error('Sign-in is unavailable.')
+    login.hidden = false
+  } catch {
+    warning.textContent = 'Could not load sign-in. Check your connection and try again.'
+    $('#retry-login').hidden = false
+  } finally {
+    status.textContent = ''
+  }
+}
+
+$('#retry-login').onclick = setup
+$('#show-password').onclick = () => {
+  const show = password.type === 'password'
+  password.type = show ? 'text' : 'password'
+  $('#show-password').textContent = show ? 'Hide' : 'Show'
+}
+login.onsubmit = async event => {
   event.preventDefault()
-  key = $('#key').value.trim()
-  load(0)
+  submit.disabled = true
+  warning.textContent = ''
+  status.textContent = 'Signing in…'
+  try {
+    if (auth) {
+      const { error } = await auth.signInWithPassword({ email: $('#email').value.trim(), password: password.value })
+      if (error) {
+        warning.textContent = error.status === 429 ? 'Too many attempts. Try again later.'
+          : error.status === 400 ? 'Check your email and password and try again.' : 'Could not sign in. Try again shortly.'
+        return
+      }
+    } else localKey = password.value.trim()
+    await load(0)
+  } catch {
+    warning.textContent = 'Sign-in is temporarily unavailable. Try again shortly.'
+  } finally {
+    password.value = ''
+    status.textContent = ''
+    submit.disabled = false
+  }
 }
 $('#refresh').onclick = () => load(offset)
 $('#prev').onclick = () => load(offset - 10)
 $('#next').onclick = () => load(offset + 10)
-$('#signout').onclick = () => {
-  key = null
-  $('#requests').replaceChildren()
-  $('#inbox').hidden = $('#signout').hidden = true
-  $('.login').hidden = false
-  $('#warning').textContent = ''
-  $('#key').focus()
+$('#signout').onclick = async () => {
+  warning.textContent = ''
+  await signOut()
+  password.focus()
 }
+$('#change').onclick = () => change.showModal()
+change.onclose = () => {
+  change.querySelector('form').reset()
+  change.querySelector('.error').textContent = ''
+}
+change.querySelector('form').onsubmit = async event => {
+  event.preventDefault()
+  const message = change.querySelector('.error')
+  const next = $('#new-password').value
+  if (next !== $('#confirm-password').value) {
+    message.textContent = 'Passwords must match.'
+    return
+  }
+  const save = change.querySelector('[type=submit]')
+  save.disabled = true
+  try {
+    const { error } = await auth.updateUser({ password: next })
+    if (error) {
+      message.textContent = error.code === 'same_password' ? 'Choose a different password.'
+        : 'Could not update your password. Sign in again and try a strong new password.'
+      return
+    }
+    change.close()
+    status.textContent = 'Password updated.'
+  } catch {
+    message.textContent = 'Could not update your password. Check your connection and try again.'
+  } finally {
+    save.disabled = false
+  }
+}
+setup()

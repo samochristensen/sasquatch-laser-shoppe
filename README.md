@@ -62,9 +62,21 @@ All dimensions are millimeters. The engraving area sits at the center of the bla
 
 ## Tyler’s inbox and storage
 
-The hosted worker uses the Sites runtime secret `SASQUATCH_ADMIN_KEY`. To rotate it, update the secret and republish the worker. Local Node uses a separate `SHOP_ADMIN_KEY` of at least 24 characters. For local use, save `SHOP_ADMIN_KEY=` followed by the output of `openssl rand -hex 32` in the ignored `.env.local` file before starting the server. Keep the file private.
+Open [Quote requests](https://sasquatchlaser.com/requests.html) to review the submitted designs and contact details, download SVGs, reply with your email app and mark requests reviewed. Check the inbox regularly. The shop sends no automatic quote notifications.
 
-At `/requests.html`, enter the key to view contact details and notes, download SVGs, reply with your email app and mark requests reviewed. The inbox stays locked if the key is missing or too short. Check it regularly. The site keeps the sign-in key in memory for the current tab.
+For email sign-in, provision one confirmed user in Supabase Auth with the custom Auth role `sasquatch_inbox`. Keep that role unmapped in Postgres. Do not create a database role of that name or grant it to the authenticator. The shop uses only the Auth API. Supabase data and private storage requests using this identity must fail, including after a session refresh. The shop's database, requests and artwork stay separate. Supabase project administration, Auth configuration and quotas are shared.
+
+Configure the following runtime settings on the worker. Keep them separate from the public Vite build.
+
+| Setting | Purpose |
+| --- | --- |
+| `SHOP_AUTH_REF` | Supabase project reference |
+| `SHOP_AUTH_PUBLISHABLE_KEY` | Browser-safe `sb_publishable_` key. Never use an admin key here. |
+| `SHOP_OWNER_ID` | UUID of the single authorized, confirmed Auth user. Keep this setting server-side. |
+
+Deploy the service and storefront together. The browser signs in directly with Supabase and keeps the session in the current tab. The service asks Supabase to verify the user and checks the configured ID before every inbox read or change. A partial configuration locks the inbox. No sign-up, invitation or automated password reset is offered. The owner can **Change password** after signing in. For a lost password, manage that account from Supabase Auth.
+
+For local development without Supabase, leave all three settings unset. Node accepts an independent `SHOP_ADMIN_KEY` of at least 24 characters. Save `SHOP_ADMIN_KEY=` followed by the output of `openssl rand -hex 32` in the ignored `.env.local` file. The local worker test uses `SASQUATCH_ADMIN_KEY` on loopback only. A configured Supabase login always disables key access.
 
 Production uses a dedicated D1 database. Local Node stores data in `.shop-data/shop.sqlite`. Treat preview and cart links as secrets. A preview link can view a design. A cart link allows editing until the quote is requested. The browser remembers the most recent cart key locally. The cart API omits customer contact details. Unsubmitted drafts expire after 24 hours and unsent carts after 30 days of inactivity. The hosted worker deletes expired records on the next preview. Node cleans up at startup and hourly. Sent requests, including contact details, remain until the shop removes them.
 
@@ -87,7 +99,7 @@ To run the full site, deploy this repository on a Node host with a persistent di
 | `PUBLIC_ORIGIN` | Exact public origin, e.g. `https://studio.example.com`. Defaults to local loopback origins only. |
 | `HOST`, `PORT` | Defaults are `127.0.0.1` and `3000`. Set `HOST=0.0.0.0` when required by the hosting platform. |
 | `SHOP_DB` | Persistent SQLite file outside web roots, e.g. `/data/shop.sqlite`. Back up using SQLite-aware tooling. |
-| `SHOP_ADMIN_KEY` | Server secret for the inbox. Keep this out of the frontend build. |
+| `SHOP_AUTH_REF`, `SHOP_AUTH_PUBLISHABLE_KEY`, `SHOP_OWNER_ID` | Supabase settings described above. |
 
 To keep the existing Pages storefront, host the complete Node service on a second origin and set the GitHub Actions repository variable `VITE_STUDIO_URL` to the full hosted studio URL, e.g. `https://studio.example.com/studio.html`. Rebuild Pages. The portfolio links will open that studio, which handles its own API, MCP and private links. Verify a test request reaches the inbox before announcing the service.
 

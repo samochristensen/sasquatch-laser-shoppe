@@ -2,12 +2,13 @@ import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { toNodeHandler } from '@modelcontextprotocol/node'
 import { shopHandler } from './mcp.js'
-import { api, apiError, ShopError } from './api.js'
+import { api, apiError, inboxAuth, ShopError } from './api.js'
 import { openStore } from './store.js'
 
 export function createShop({
   file = process.env.SHOP_DB || '.shop-data/shop.sqlite',
   adminKey = process.env.SHOP_ADMIN_KEY,
+  auth = inboxAuth(process.env),
   publicOrigin = process.env.PUBLIC_ORIGIN,
 } = {}) {
   const store = openStore(file)
@@ -38,7 +39,7 @@ export function createShop({
   app.use('/api', async (req, res) => {
     res.json(await api(store, {
       method: req.method, path: req.path, offset: req.query.offset,
-      authorization: req.get('authorization'), body: req.body, adminKey, mcp: res.locals.origin + '/mcp',
+      authorization: req.get('authorization'), body: req.body, auth, adminKey, mcp: res.locals.origin + '/mcp',
     }))
   })
   app.use((error, req, res, next) => {

@@ -1,5 +1,5 @@
 import { shopHandler } from './mcp.js'
-import { api, apiError, ShopError } from './api.js'
+import { api, apiError, inboxAuth, ShopError } from './api.js'
 import { d1Store } from './d1.js'
 
 const studio = 'https://sasquatchlaser.com'
@@ -54,7 +54,6 @@ async function body(req) {
 
 export async function serveShop(req, env) {
   const store = d1Store(env.DB)
-  const adminKey = env.SASQUATCH_ADMIN_KEY
   try {
     const origin = req.headers.get('origin')
     if (origin !== null && origin !== studio) throw new ShopError('Unexpected shop origin.', 403)
@@ -74,7 +73,8 @@ export async function serveShop(req, env) {
     const data = await api(store, {
       method: req.method, path: path.slice(4), offset: url.searchParams.get('offset'),
       authorization: req.headers.get('authorization'), body: await body(req),
-      adminKey, mcp: service + '/mcp',
+      auth: inboxAuth(env), mcp: service + '/mcp',
+      adminKey: url.hostname === '127.0.0.1' ? env.SASQUATCH_ADMIN_KEY : undefined,
     })
     return Response.json(data, { headers })
   } catch (error) {

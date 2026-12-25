@@ -19,8 +19,49 @@ const quote = z.strictObject({
 })
 const review = z.strictObject({ reference: z.string().regex(/^SL-[A-F0-9]{8}$/), reviewed: z.boolean() })
 
-function verifyAdmin(token, adminKey) {
-  if (!adminKey || adminKey.length < 24) throw new ShopError('The shop inbox is not configured.', 503)
+// These settings come from the host, never the sign-in form or token payload.
+export function inboxAuth(env) {
+  const { SHOP_AUTH_REF: ref, SHOP_AUTH_PUBLISHABLE_KEY: key, SHOP_OWNER_ID: owner } = env
+  if (!ref && !key && !owner) return null
+  if (!/^[a-z0-9]{20}$/.test(ref) || !key?.startsWith('sb_publishable_') || !z.uuid().safeParse(owner).success) {
+    return { invalid: true }
+  }
+  return { url: 'https://' + ref + '.supabase.co', key, owner }
+}
+
+function publicLogin(auth, adminKey) {
+  if (auth?.invalid) throw new ShopError('Shop sign-in is not configured.', 503)
+  if (auth) return { provider: 'supabase', url: auth.url, key: auth.key }
+  if (adminKey?.length >= 24) return { provider: 'local' }
+  throw new ShopError('The shop inbox is not configured.', 503)
+}
+
+async function verifyAdmin(token, auth, adminKey) {
+  const login = publicLogin(auth, adminKey)
+  if (login.provider === 'supabase') {
+    if (!token || token.length > 8192 || token.split('.').length !== 3) {
+      throw new ShopError('Sign in to open the shop inbox.', 401)
+    }
+    // Ask the configured Auth server to authenticate this session on every
+    // read and write. Never authorize based on an email or editable metadata.
+    const unavailable = new ShopError('Sign-in is temporarily unavailable. Try again shortly.', 503)
+    let response
+    try {
+      response = await fetch(auth.url + '/auth/v1/user', {
+        headers: { apikey: auth.key, Authorization: 'Bearer ' + token },
+        redirect: 'error', signal: AbortSignal.timeout(8000),
+      })
+    } catch { throw unavailable }
+    if ([401, 403].includes(response.status)) throw new ShopError('Your session expired. Sign in again.', 401)
+    if (!response.ok) throw unavailable
+    const user = await response.json().catch(() => null)
+    // This Auth-only role has no corresponding Postgres role or project data grants.
+    if (user?.id !== auth.owner || user.role !== 'sasquatch_inbox' ||
+        !user.email_confirmed_at || user.is_anonymous) {
+      throw new ShopError('This account does not have access to the shop inbox.', 403)
+    }
+    return
+  }
   const encoder = new TextEncoder()
   const provided = encoder.encode(token)
   const expected = encoder.encode(adminKey)
@@ -29,14 +70,15 @@ function verifyAdmin(token, adminKey) {
   }
 }
 
-export async function api(store, { method, path, offset, authorization, body, adminKey, mcp }) {
+export async function api(store, { method, path, offset, authorization, body, auth, adminKey, mcp }) {
   const token = authorization?.match(/^Bearer (\S+)$/)?.[1] ?? ''
   function linkKey() {
     if (!z.uuid().safeParse(token).success) throw new ShopError('Check the private link from your agent.', 401)
     return token
   }
-  if (path === '/requests') verifyAdmin(token, adminKey)
+  if (path === '/requests') await verifyAdmin(token, auth, adminKey)
   switch (method + ' ' + path) {
+    case 'GET /inbox-auth': return publicLogin(auth, adminKey)
     case 'GET /studio': return { mcp }
     case 'GET /proof': return store.proof(linkKey())
     case 'GET /cart': return store.cart(linkKey())

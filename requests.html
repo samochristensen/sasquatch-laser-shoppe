@@ -21,13 +21,23 @@
         <button id="signout" class="underlink" hidden>Sign out</button>
       </div>
     </header>
-    <main class="wrap studio">
+    <main class="wrap studio requests-page">
       <h1>Quote requests</h1>
       <p id="warning" role="alert"></p>
-      <form class="panel login">
-        <label for="key">Shop key</label>
-        <input id="key" type="password" required autocomplete="current-password">
-        <button class="button gold">Open inbox</button>
+      <p id="login-status" class="small" role="status">Checking sign-in…</p>
+      <button id="retry-login" class="underlink" hidden>Try again</button>
+      <form class="panel login" method="post" hidden>
+        <h2 class="subhead">Shop sign-in</h2>
+        <div id="account-fields">
+          <label for="email">Email</label>
+          <input type="email" id="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        </div>
+        <label for="key" id="password-label">Password</label>
+        <div class="password-field">
+          <input id="key" type="password" required autocomplete="current-password">
+          <button type="button" class="underlink" id="show-password" aria-controls="key">Show</button>
+        </div>
+        <button type="submit" class="button gold">Sign in</button>
       </form>
       <section id="inbox" hidden>
         <p>Check fit, text and line weights before production. Contact each customer directly to confirm their quote and payment.</p>
@@ -35,10 +45,23 @@
           <button id="refresh" class="underlink">Refresh</button>
           <button id="prev" class="underlink">← Newer</button>
           <button id="next" class="underlink">Older →</button>
+          <button id="change" class="underlink" hidden>Change password</button>
         </div>
         <div id="requests"></div>
       </section>
     </main>
+    <dialog id="change-password" aria-labelledby="change-heading">
+      <h2 id="change-heading">Change password</h2>
+      <form method="post">
+        <label for="new-password">New password</label>
+        <input type="password" id="new-password" autocomplete="new-password" minlength="12" required>
+        <p class="small">Use at least 12 characters.</p>
+        <label for="confirm-password">Confirm password</label>
+        <input type="password" id="confirm-password" autocomplete="new-password" required>
+        <p class="error" role="alert"></p>
+        <button type="submit" class="button gold">Save password</button>
+      </form>
+    </dialog>
     <dialog id="large" aria-label="Enlarged design preview"><div></div></dialog>
   </body>
 </html>

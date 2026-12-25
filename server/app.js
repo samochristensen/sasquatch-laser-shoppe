@@ -9,6 +9,7 @@ export function createShop({
   file = process.env.SHOP_DB || '.shop-data/shop.sqlite',
   adminKey = process.env.SHOP_ADMIN_KEY,
   auth = inboxAuth(process.env),
+  feedbackEmail = process.env.SHOP_FEEDBACK_EMAIL,
   publicOrigin = process.env.PUBLIC_ORIGIN,
 } = {}) {
   const store = openStore(file)
@@ -39,7 +40,8 @@ export function createShop({
   app.use('/api', async (req, res) => {
     res.json(await api(store, {
       method: req.method, path: req.path, offset: req.query.offset,
-      authorization: req.get('authorization'), body: req.body, auth, adminKey, mcp: res.locals.origin + '/mcp',
+      authorization: req.get('authorization'), body: req.body, auth, adminKey, feedbackEmail,
+      mcp: res.locals.origin + '/mcp',
     }))
   })
   app.use((error, req, res, next) => {

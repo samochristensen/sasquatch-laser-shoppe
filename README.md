@@ -64,6 +64,8 @@ All dimensions are millimeters. The engraving area sits at the center of the bla
 
 Open [Quote requests](https://sasquatchlaser.com/requests.html) to review the submitted designs and contact details, download SVGs, reply with your email app and mark requests reviewed. Check the inbox regularly. The shop sends no automatic quote notifications.
 
+After sign-in, choose **Request a feature or change** to suggest a website update to Sam. **Open email** prepares a draft with just the message you typed. Send it in your email app, or use **Copy message** and the address shown. The draft stays in the page while you refresh the quote list and clears on sign-out.
+
 For email sign-in, provision one confirmed user in Supabase Auth with the custom Auth role `sasquatch_inbox`. Keep that role unmapped in Postgres. Do not create a database role of that name or grant it to the authenticator. The shop uses only the Auth API. Supabase data and private storage requests using this identity must fail, including after a session refresh. The shop's database, requests and artwork stay separate. Supabase project administration, Auth configuration and quotas are shared.
 
 Configure the following runtime settings on the worker. Keep them separate from the public Vite build.
@@ -73,6 +75,7 @@ Configure the following runtime settings on the worker. Keep them separate from 
 | `SHOP_AUTH_REF` | Supabase project reference |
 | `SHOP_AUTH_PUBLISHABLE_KEY` | Browser-safe `sb_publishable_` key. Never use an admin key here. |
 | `SHOP_OWNER_ID` | UUID of the single authorized, confirmed Auth user. Keep this setting server-side. |
+| `SHOP_FEEDBACK_EMAIL` | Sam’s email address for website requests. Set it on the worker or in `.env.local` for Node and Vite. Only the signed-in owner can retrieve it. Leaving it unset disables feedback without blocking quotes. |
 
 Deploy the service and storefront together. The browser signs in directly with Supabase and keeps the session in the current tab. The service asks Supabase to verify the user and checks the configured ID before every inbox read or change. A partial configuration locks the inbox. No sign-up, invitation or automated password reset is offered. The owner can **Change password** after signing in. For a lost password, manage that account from Supabase Auth.
 

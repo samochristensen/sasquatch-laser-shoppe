@@ -134,6 +134,12 @@ textarea::placeholder { color: #747165 }
 .password-field #key { padding-right: 72px }
 #show-password { position: absolute; right: 0; inset-block: 0; padding-inline: 16px }
 #change { margin-left: auto }
+#feedback label { font-weight: 650 }
+#feedback-message { font-size: 16px; margin: 10px 0 18px }
+#feedback-draft { text-decoration: none; gap: 9px }
+#feedback-draft[aria-disabled=true] { opacity: .55; pointer-events: none }
+#feedback-copy:disabled { cursor: default; text-decoration: none }
+#feedback-help { min-height: 3.1em }
 #change-password .button { margin-top: 20px; width: 100% }
 #login-status:empty { margin: 0 }
 #inbox .actions { margin-block: 12px 22px }

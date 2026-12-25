@@ -20,7 +20,11 @@ test('only a verified shop owner can read and review requests', async () => {
     method, path: '/requests', authorization: 'Bearer ' + credential, adminKey, auth,
     body: { reference: 'SL-1234ABCD', reviewed: true },
   })
-  const config = await api(store, { method: 'GET', path: '/inbox-auth', auth, adminKey })
+  const feedbackEmail = 'sam+shop@example.org'
+  const feedback = email => api(store, {
+    method: 'GET', path: '/feedback', authorization: 'Bearer ' + token, auth, adminKey, feedbackEmail: email,
+  })
+  const config = await api(store, { method: 'GET', path: '/inbox-auth', auth, adminKey, feedbackEmail })
   expect(config).toEqual(provider)
   await expect(api(store, {
     method: 'GET', path: '/inbox-auth', auth: inboxAuth({ SHOP_OWNER_ID: owner }), adminKey,
@@ -53,11 +57,69 @@ test('only a verified shop owner can read and review requests', async () => {
     expect(await request('GET')).toEqual(['private'])
     await request('PATCH')
     expect(writes).toEqual(['SL-1234ABCD'])
-    expect(calls).toHaveLength(12)
+    user = { ...account, id: randomUUID() }
+    await expect(feedback(feedbackEmail)).rejects.toMatchObject({ status: 403 })
+    user = account
+    await expect(feedback(undefined)).rejects.toMatchObject({ status: 503 })
+    await expect(feedback('bad address')).rejects.toMatchObject({ status: 503 })
+    expect(await feedback(feedbackEmail)).toEqual({ email: feedbackEmail })
+    expect(calls).toHaveLength(16)
     for (const call of calls) expect(call).toEqual([provider.url + '/auth/v1/user', 'Bearer ' + token, provider.key])
   } finally {
     globalThis.fetch = realFetch
   }
+})
+
+test('website requests open a private email draft with only the owner’s message', async ({ page, request }) => {
+  expect((await request.get('/api/feedback')).status()).toBe(401)
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/requests.html')
+  const open = page.getByRole('button', { name: 'Request a feature or change' })
+  await expect(open).toBeHidden()
+  await page.getByLabel('Shop key').fill('playwright-private-inbox-key')
+  await page.getByRole('button', { name: 'Open inbox' }).click()
+  await open.click()
+  const message = page.getByLabel('What would you like to add or change?')
+  const draft = page.locator('#feedback-draft')
+  const copy = page.getByRole('button', { name: 'Copy message' })
+  await expect(message).toBeFocused()
+  await message.fill('   ')
+  await expect(draft).not.toHaveAttribute('href')
+  await expect(copy).toBeDisabled()
+  const body = 'Filter by wood & size?\nAdd #2 + “brass” &cc=other@example.org'
+  await message.fill('  ' + body + '  ')
+  const url = new URL(await draft.getAttribute('href'))
+  expect(url.protocol).toBe('mailto:')
+  expect(url.pathname).toBe('feedback@example.org')
+  expect([...url.searchParams]).toEqual([
+    ['subject', 'Sasquatch Laser Shoppe feature request'], ['body', body.replace('\n', '\r\n')],
+  ])
+  await draft.evaluate(link => link.addEventListener('click', event => event.preventDefault()))
+  await draft.click()
+  await expect(page.locator('#feedback-help')).toContainText('feedback@example.org')
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async text => { window.copied = text } },
+  }))
+  await copy.click()
+  expect(await page.evaluate(() => window.copied)).toBe(body)
+  await expect(page.locator('#feedback-help')).toContainText('Message copied')
+  await expect(copy).toBeInViewport({ ratio: 1 })
+  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('Denied') } })
+  await copy.click()
+  await expect(page.locator('#feedback-help')).toContainText('Copy the selected message')
+  expect(await message.evaluate(el => el.selectionEnd - el.selectionStart)).toBe(body.length + 4)
+  await page.keyboard.press('Escape')
+  await expect(open).toBeFocused()
+  await page.getByRole('button', { name: 'Refresh' }).click()
+  await open.click()
+  await expect(message).toBeVisible()
+  await expect(message).toHaveValue('  ' + body + '  ')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(open).toBeHidden()
+  await expect(message).toHaveValue('')
+  await expect(draft).not.toHaveAttribute('href')
+  await expect(page.locator('#feedback-help')).toBeEmpty()
 })
 
 test('email login handles mistakes, reloads, password changes and sign-out', async ({ page }) => {
@@ -91,6 +153,10 @@ test('email login handles mistakes, reloads, password changes and sign-out', asy
     if (route.request().headers().authorization !== 'Bearer ' + token) return route.fulfill({ status: 401, json: {} })
     return route.fulfill({ json: [] })
   })
+  await page.route('**/api/feedback', route => {
+    if (route.request().headers().authorization !== 'Bearer ' + token) return route.fulfill({ status: 401, json: {} })
+    return route.fulfill({ json: { email: 'feedback@example.org' } })
+  })
   await page.goto('/requests.html')
   await page.getByLabel('Email', { exact: true }).fill(account.email)
   await page.locator('#key').fill('wrong')
@@ -101,6 +167,9 @@ test('email login handles mistakes, reloads, password changes and sign-out', asy
   await expect(page.getByText('No quote requests yet.')).toBeVisible()
   await page.reload()
   await expect(page.getByText('No quote requests yet.')).toBeVisible()
+  await page.getByRole('button', { name: 'Request a feature or change' }).click()
+  await expect(page.getByRole('dialog', { name: 'Website feedback' })).toBeVisible()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('button', { name: 'Change password' }).click()
   await page.getByLabel('New password').fill('different test password')
   await page.getByLabel('Confirm password').fill('not matching')

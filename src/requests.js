@@ -7,7 +7,14 @@ const status = $('#login-status')
 const warning = $('#warning')
 const password = $('#key')
 const change = $('#change-password')
+const openFeedback = $('#open-feedback')
+const feedback = $('#feedback')
+const feedbackMessage = $('#feedback-message')
+const draft = $('#feedback-draft')
+const copy = $('#feedback-copy')
+const help = $('#feedback-help')
 const storageKey = 'sasquatch.inbox'
+let feedbackEmail
 let auth
 let localKey
 let offset = 0
@@ -54,6 +61,10 @@ function hideInbox() {
   $('#large').close()
   $('#large div').replaceChildren()
   change.close()
+  feedback.close()
+  feedbackEmail = ''
+  feedbackMessage.value = ''
+  updateDraft()
   $('#requests').replaceChildren()
   $('#inbox').hidden = true
   login.hidden = false
@@ -93,6 +104,52 @@ async function inbox(path, method, body) {
     if (request !== generation) return
     if (error.status === 401 || error.status === 403) await signOut()
     throw error
+  }
+}
+
+function updateDraft() {
+  const body = feedbackMessage.value.trim()
+  const ready = !!(body && feedbackEmail)
+  copy.disabled = !ready
+  draft.setAttribute('aria-disabled', !ready)
+  const hint = feedbackEmail ? 'Review the draft and send it to Sam in your email app.' : ''
+  if (help.textContent !== hint) help.textContent = hint
+  if (!ready) return draft.removeAttribute('href')
+  const to = encodeURIComponent(feedbackEmail).replace('%40', '@')
+  const subject = encodeURIComponent('Sasquatch Laser Shoppe feature request')
+  draft.href = `mailto:${to}?subject=${subject}&body=${encodeURIComponent(body.replaceAll('\n', '\r\n'))}`
+}
+
+openFeedback.onclick = async () => {
+  const request = generation
+  warning.textContent = ''
+  openFeedback.disabled = true
+  try {
+    const recipient = await inbox('feedback')
+    if (request !== generation || !recipient || $('#quotes').hidden || $('dialog[open]')) return
+    feedbackEmail = recipient.email
+    updateDraft()
+    feedback.showModal()
+  } catch (error) {
+    warning.textContent = error.message
+  } finally {
+    openFeedback.disabled = false
+  }
+}
+feedback.onclose = () => openFeedback.focus({ preventScroll: true })
+feedbackMessage.oninput = updateDraft
+draft.onclick = () => {
+  help.textContent = `Send the draft in your email app. If it didn’t open, copy your message and email ${feedbackEmail}.`
+}
+copy.onclick = async () => {
+  const request = generation
+  try {
+    await navigator.clipboard.writeText(feedbackMessage.value.trim())
+    if (request === generation) help.textContent = `Message copied. Email it to ${feedbackEmail}.`
+  } catch {
+    if (request !== generation) return
+    feedbackMessage.select()
+    help.textContent = `Copy the selected message and email it to ${feedbackEmail}.`
   }
 }
 

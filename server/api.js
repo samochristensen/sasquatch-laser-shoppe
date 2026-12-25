@@ -70,13 +70,13 @@ async function verifyAdmin(token, auth, adminKey) {
   }
 }
 
-export async function api(store, { method, path, offset, authorization, body, auth, adminKey, mcp }) {
+export async function api(store, { method, path, offset, authorization, body, auth, adminKey, feedbackEmail, mcp }) {
   const token = authorization?.match(/^Bearer (\S+)$/)?.[1] ?? ''
   function linkKey() {
     if (!z.uuid().safeParse(token).success) throw new ShopError('Check the private link from your agent.', 401)
     return token
   }
-  if (path === '/requests') await verifyAdmin(token, auth, adminKey)
+  if (path === '/requests' || path === '/feedback') await verifyAdmin(token, auth, adminKey)
   switch (method + ' ' + path) {
     case 'GET /inbox-auth': return publicLogin(auth, adminKey)
     case 'GET /studio': return { mcp }
@@ -84,6 +84,12 @@ export async function api(store, { method, path, offset, authorization, body, au
     case 'GET /cart': return store.cart(linkKey())
     case 'PATCH /cart': return store.update(linkKey(), edit.parse(body))
     case 'POST /quote': return store.request(linkKey(), quote.parse(body))
+    case 'GET /feedback': {
+      if (!z.email().safeParse(feedbackEmail).success) {
+        throw new ShopError('The email address for website requests is not configured.', 503)
+      }
+      return { email: feedbackEmail }
+    }
     case 'GET /requests': return store.requests(z.coerce.number().int().nonnegative().parse(offset || 0))
     case 'PATCH /requests': {
       const { reference, reviewed } = review.parse(body)

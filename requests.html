@@ -56,6 +56,7 @@
             <button id="refresh" class="underlink">Refresh</button>
             <button id="prev" class="underlink">← Newer</button>
             <button id="next" class="underlink">Older →</button>
+            <button id="open-feedback" class="underlink" aria-haspopup="dialog">Request a feature or change</button>
             <button id="change" class="underlink" hidden>Change password</button>
             <button id="signout" class="underlink">Sign out</button>
           </div>
@@ -102,6 +103,20 @@
         </div>
       </section>
     </main>
+    <dialog id="feedback" aria-labelledby="feedback-heading">
+      <h2 id="feedback-heading">Website feedback</h2>
+      <label for="feedback-message">What would you like to add or change?</label>
+      <textarea id="feedback-message" rows="5" maxlength="750" autocomplete="off" autofocus
+        placeholder="For example, let me filter quotes by material."></textarea>
+      <div class="actions">
+        <a class="button gold" id="feedback-draft" aria-disabled="true">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="m3 6 9 7 9-7"/></svg>
+          Open email
+        </a>
+        <button class="underlink" id="feedback-copy" disabled>Copy message</button>
+      </div>
+      <p class="small" id="feedback-help" role="status"></p>
+    </dialog>
     <dialog id="change-password" aria-labelledby="change-heading">
       <h2 id="change-heading">Change password</h2>
       <form method="post">

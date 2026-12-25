@@ -34,6 +34,7 @@ const options = await fetch(service + '/api/cart', {
 assert.ok(options.ok)
 assert.match(options.headers.get('access-control-allow-methods'), /PATCH/)
 await api('requests', null, 'GET', undefined, 401)
+await api('feedback', null, 'GET', undefined, 401)
 // SDK defaults can still select initialize, silently missing broken server/discover paths.
 const current = new CurrentClient({ name: 'shop-discovery-check', version: '1.0.0' }, {
   versionNegotiation: { mode: { pin: '2026-07-28' } },

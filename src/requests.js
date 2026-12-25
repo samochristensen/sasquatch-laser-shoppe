@@ -7,14 +7,13 @@ const status = $('#login-status')
 const warning = $('#warning')
 const password = $('#key')
 const change = $('#change-password')
-const openFeedback = $('#open-feedback')
 const feedback = $('#feedback')
 const feedbackMessage = $('#feedback-message')
-const draft = $('#feedback-draft')
-const copy = $('#feedback-copy')
+const send = feedback.querySelector('[type=submit]')
 const help = $('#feedback-help')
 const storageKey = 'sasquatch.inbox'
-let feedbackEmail
+let feedbackId
+let pageRequest = 0
 let auth
 let localKey
 let offset = 0
@@ -25,7 +24,7 @@ function showPrinter(open) {
   document.body.classList.toggle('printing-labels', open)
   $('#qr-maker').hidden = $('#qr-back').hidden = !open
   $('#quotes').hidden = open
-  $('h1').textContent = open ? 'Print more QR codes' : 'Quote requests'
+  $('h1').textContent = open ? 'Print more QR codes' : 'Shop dashboard'
 }
 
 $('#qr-open').onclick = async () => {
@@ -61,10 +60,10 @@ function hideInbox() {
   $('#large').close()
   $('#large div').replaceChildren()
   change.close()
-  feedback.close()
-  feedbackEmail = ''
-  feedbackMessage.value = ''
-  updateDraft()
+  $('h1').textContent = 'Quote requests'
+  feedback.reset()
+  feedbackMessage.readOnly = false
+  resetFeedback()
   $('#requests').replaceChildren()
   $('#inbox').hidden = true
   login.hidden = false
@@ -107,60 +106,51 @@ async function inbox(path, method, body) {
   }
 }
 
-function updateDraft() {
-  const body = feedbackMessage.value.trim()
-  const ready = !!(body && feedbackEmail)
-  copy.disabled = !ready
-  draft.setAttribute('aria-disabled', !ready)
-  const hint = feedbackEmail ? 'Review the draft and send it to Sam in your email app.' : ''
-  if (help.textContent !== hint) help.textContent = hint
-  if (!ready) return draft.removeAttribute('href')
-  const to = encodeURIComponent(feedbackEmail).replace('%40', '@')
-  const subject = encodeURIComponent('Sasquatch Laser Shoppe feature request')
-  draft.href = `mailto:${to}?subject=${subject}&body=${encodeURIComponent(body.replaceAll('\n', '\r\n'))}`
+function resetFeedback() {
+  feedbackId = null
+  help.textContent = ''
+  help.classList.remove('error')
+  send.disabled = !feedbackMessage.value.trim()
 }
 
-openFeedback.onclick = async () => {
+feedbackMessage.oninput = resetFeedback
+feedback.onsubmit = async event => {
+  event.preventDefault()
+  const message = feedbackMessage.value.trim()
+  if (!message || send.disabled) return
+  // Keep the same ID if the response is lost and Tyler retries the same message.
   const request = generation
-  warning.textContent = ''
-  openFeedback.disabled = true
+  feedbackId ??= crypto.randomUUID()
+  send.disabled = feedbackMessage.readOnly = true
+  help.classList.remove('error')
+  help.textContent = 'Sending…'
   try {
-    const recipient = await inbox('feedback')
-    if (request !== generation || !recipient || $('#quotes').hidden || $('dialog[open]')) return
-    feedbackEmail = recipient.email
-    updateDraft()
-    feedback.showModal()
-  } catch (error) {
-    warning.textContent = error.message
-  } finally {
-    openFeedback.disabled = false
-  }
-}
-feedback.onclose = () => openFeedback.focus({ preventScroll: true })
-feedbackMessage.oninput = updateDraft
-draft.onclick = () => {
-  help.textContent = `Send the draft in your email app. If it didn’t open, copy your message and email ${feedbackEmail}.`
-}
-copy.onclick = async () => {
-  const request = generation
-  try {
-    await navigator.clipboard.writeText(feedbackMessage.value.trim())
-    if (request === generation) help.textContent = `Message copied. Email it to ${feedbackEmail}.`
-  } catch {
+    const result = await inbox('feedback', 'POST', { message, requestId: feedbackId })
     if (request !== generation) return
-    feedbackMessage.select()
-    help.textContent = `Copy the selected message and email it to ${feedbackEmail}.`
+    if (!result?.sent) throw new Error('Could not confirm delivery. Please try again.')
+    feedback.reset()
+    feedbackId = null
+    help.textContent = 'Request sent to Sam.'
+  } catch (error) {
+    if (request !== generation) return
+    help.classList.add('error')
+    help.textContent = error.message
+  } finally {
+    if (request === generation) {
+      feedbackMessage.readOnly = false
+      send.disabled = !feedbackMessage.value.trim()
+    }
   }
 }
 
 function requestCard({ reference, customer, date, reviewed, items }) {
   const panel = document.createElement('article')
-  panel.className = 'panel request'
+  panel.className = 'request'
   panel.innerHTML = `<div class="request-head">
-    <h2>${reference}</h2><span>${new Date(date).toLocaleString()}</span>
+    <h3>${reference}<span class="new-quote">New</span></h3><span>${new Date(date).toLocaleString()}</span>
     <label><input type="checkbox"> Reviewed</label></div>
-    <h3></h3><a class="underlink"></a><p class="notes"></p>`
-  panel.querySelector('h3').textContent = customer.name
+    <strong class="customer"></strong><a class="underlink"></a><p class="notes"></p>`
+  panel.querySelector('.customer').textContent = customer.name
   panel.querySelector('.notes').textContent = customer.notes
   const mail = panel.querySelector('a')
   mail.textContent = customer.email
@@ -188,21 +178,25 @@ function requestCard({ reference, customer, date, reviewed, items }) {
 
 async function load(start) {
   $('#warning').textContent = ''
-  const request = ++generation
+  const request = generation
+  const page = ++pageRequest
   try {
     const rows = await inbox('requests?offset=' + start)
-    if (request !== generation || !rows) return
+    if (request !== generation || page !== pageRequest || !rows) return
     offset = start
     login.hidden = true
     password.value = ''
     $('#change').hidden = !auth
+    if ($('#inbox').hidden) $('h1').textContent = 'Shop dashboard'
     $('#inbox').hidden = false
+    $('#quote-note').hidden = !rows.length
     $('#prev').hidden = start === 0
     $('#next').hidden = rows.length < 10
     $('#requests').replaceChildren(...rows.map(requestCard))
     if (!rows.length) $('#requests').textContent = start ? 'No older requests.' : 'No quote requests yet.'
     window.scrollTo(0, 0)
   } catch (error) {
+    if (page !== pageRequest) return
     $('#warning').textContent = error.message
     if ($('#inbox').hidden) login.hidden = false
   }

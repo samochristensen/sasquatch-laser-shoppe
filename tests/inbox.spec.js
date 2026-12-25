@@ -21,9 +21,6 @@ test('only a verified shop owner can read and review requests', async () => {
     body: { reference: 'SL-1234ABCD', reviewed: true },
   })
   const feedbackEmail = 'sam+shop@example.org'
-  const feedback = email => api(store, {
-    method: 'GET', path: '/feedback', authorization: 'Bearer ' + token, auth, adminKey, feedbackEmail: email,
-  })
   const config = await api(store, { method: 'GET', path: '/inbox-auth', auth, adminKey, feedbackEmail })
   expect(config).toEqual(provider)
   await expect(api(store, {
@@ -57,68 +54,110 @@ test('only a verified shop owner can read and review requests', async () => {
     expect(await request('GET')).toEqual(['private'])
     await request('PATCH')
     expect(writes).toEqual(['SL-1234ABCD'])
-    user = { ...account, id: randomUUID() }
-    await expect(feedback(feedbackEmail)).rejects.toMatchObject({ status: 403 })
-    user = account
-    await expect(feedback(undefined)).rejects.toMatchObject({ status: 503 })
-    await expect(feedback('bad address')).rejects.toMatchObject({ status: 503 })
-    expect(await feedback(feedbackEmail)).toEqual({ email: feedbackEmail })
-    expect(calls).toHaveLength(16)
+    expect(calls).toHaveLength(12)
     for (const call of calls) expect(call).toEqual([provider.url + '/auth/v1/user', 'Bearer ' + token, provider.key])
   } finally {
     globalThis.fetch = realFetch
   }
 })
 
-test('website requests open a private email draft with only the owner’s message', async ({ page, request }) => {
-  expect((await request.get('/api/feedback')).status()).toBe(401)
-  await page.setViewportSize({ width: 320, height: 700 })
+test('only the verified owner can send feedback and only to the configured address', async () => {
+  const realFetch = globalThis.fetch
+  const mail = []
+  let user = { ...account, id: randomUUID() }
+  let response
+  globalThis.fetch = async (url, init) => {
+    if (url === provider.url + '/auth/v1/user') return Response.json(user)
+    mail.push({ url, ...init })
+    return response
+  }
+  const body = { message: '  Add a filter & a search field.  ', requestId: randomUUID() }
+  const send = (overrides = {}) => api({}, {
+    method: 'POST', path: '/feedback', auth, authorization: 'Bearer ' + token, body,
+    feedbackEmail: 'sam+shop@example.org', resendKey: 'test-sending-key', ...overrides,
+  })
+  try {
+    await expect(send()).rejects.toMatchObject({ status: 403 })
+    user = account
+    await expect(send({ method: 'GET' })).rejects.toMatchObject({ status: 404 })
+    for (const invalid of [{ message: '  ' }, { message: 'x'.repeat(751) }, { to: 'other@example.org' }, { requestId: 'bad' }]) {
+      await expect(send({ body: { ...body, ...invalid } })).rejects.toMatchObject({ name: 'ZodError' })
+    }
+    await expect(send({ resendKey: '' })).rejects.toMatchObject({ status: 503 })
+    await expect(send({ feedbackEmail: 'bad address' })).rejects.toMatchObject({ status: 503 })
+    expect(mail).toHaveLength(0)
+    response = Response.json({ message: 'provider error' }, { status: 401 })
+    await expect(send()).rejects.toMatchObject({ status: 502 })
+    response = Response.json({})
+    await expect(send()).rejects.toMatchObject({ status: 502 })
+    response = Response.json({ id: randomUUID() })
+    expect(await send()).toEqual({ sent: true })
+    expect(mail).toHaveLength(3)
+    for (const req of mail) {
+      expect(req.url).toBe('https://api.resend.com/emails')
+      expect(req.method).toBe('POST')
+      expect(req.headers.Authorization).toBe('Bearer test-sending-key')
+      expect(req.headers['Idempotency-Key']).toBe('shop-feedback/' + body.requestId)
+      expect(JSON.parse(req.body)).toEqual({
+        from: 'Sasquatch Laser Shoppe <sasquatch@christensen-solutions.com>',
+        to: ['sam+shop@example.org'], reply_to: 'sasquatchlaser@gmail.com',
+        subject: 'Sasquatch Laser Shoppe feature or change request',
+        text: body.message.trim(),
+      })
+    }
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+test('the inline request below the mailbox keeps failed messages and safely retries', async ({ page, request }) => {
+  expect((await request.post('/api/feedback', { data: {} })).status()).toBe(401)
+  await page.setViewportSize({ width: 320, height: 780 })
   await page.goto('/requests.html')
-  const open = page.getByRole('button', { name: 'Request a feature or change' })
-  await expect(open).toBeHidden()
+  const mailbox = page.getByRole('region', { name: 'Quote mailbox' })
+  const form = page.getByRole('form', { name: 'Feature or change request' })
+  const message = form.getByRole('textbox')
+  const send = form.getByRole('button', { name: 'Send request' })
+  await expect(mailbox).toBeHidden()
+  await expect(form).toBeHidden()
   await page.getByLabel('Shop key').fill('playwright-private-inbox-key')
   await page.getByRole('button', { name: 'Open inbox' }).click()
-  await open.click()
-  const message = page.getByLabel('What would you like to add or change?')
-  const draft = page.locator('#feedback-draft')
-  const copy = page.getByRole('button', { name: 'Copy message' })
-  await expect(message).toBeFocused()
+  await expect(mailbox).toBeVisible()
+  await expect(form).toBeVisible()
+  const box = await mailbox.boundingBox()
+  expect((await form.boundingBox()).y).toBeGreaterThan(box.y + box.height)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await expect(form.locator('a')).toHaveCount(0)
   await message.fill('   ')
-  await expect(draft).not.toHaveAttribute('href')
-  await expect(copy).toBeDisabled()
-  const body = 'Filter by wood & size?\nAdd #2 + “brass” &cc=other@example.org'
-  await message.fill('  ' + body + '  ')
-  const url = new URL(await draft.getAttribute('href'))
-  expect(url.protocol).toBe('mailto:')
-  expect(url.pathname).toBe('feedback@example.org')
-  expect([...url.searchParams]).toEqual([
-    ['subject', 'Sasquatch Laser Shoppe feature request'], ['body', body.replace('\n', '\r\n')],
-  ])
-  await draft.evaluate(link => link.addEventListener('click', event => event.preventDefault()))
-  await draft.click()
-  await expect(page.locator('#feedback-help')).toContainText('feedback@example.org')
-  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
-    value: { writeText: async text => { window.copied = text } },
-  }))
-  await copy.click()
-  expect(await page.evaluate(() => window.copied)).toBe(body)
-  await expect(page.locator('#feedback-help')).toContainText('Message copied')
-  await expect(copy).toBeInViewport({ ratio: 1 })
-  await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('Denied') } })
-  await copy.click()
-  await expect(page.locator('#feedback-help')).toContainText('Copy the selected message')
-  expect(await message.evaluate(el => el.selectionEnd - el.selectionStart)).toBe(body.length + 4)
-  await page.keyboard.press('Escape')
-  await expect(open).toBeFocused()
-  await page.getByRole('button', { name: 'Refresh' }).click()
-  await open.click()
-  await expect(message).toBeVisible()
-  await expect(message).toHaveValue('  ' + body + '  ')
-  await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Sign out' }).click()
-  await expect(open).toBeHidden()
+  await expect(send).toBeDisabled()
+  const text = 'Filter by wood & size?\nAdd #2 + “brass” &cc=other@example.org'
+  await message.fill('  ' + text + '  ')
+  await mailbox.getByRole('button', { name: 'Refresh' }).click()
+  const attempts = []
+  let finish
+  const waiting = new Promise(resolve => { finish = resolve })
+  await page.route('**/api/feedback', async route => {
+    attempts.push(route.request().postDataJSON())
+    if (attempts.length === 1) return route.fulfill({ status: 502, json: { error: 'Try again.' } })
+    await waiting
+    await route.fulfill({ json: { sent: true } })
+  })
+  await send.click()
+  await expect(form.getByRole('status')).toHaveText('Try again.')
+  await expect(message).toHaveValue('  ' + text + '  ')
+  await send.click()
+  await expect(send).toBeDisabled()
+  await expect(form.getByRole('status')).toHaveText('Sending…')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  finish()
+  await expect(form.getByRole('status')).toHaveText('Request sent to Sam.')
+  expect(attempts).toEqual([{ message: text, requestId: expect.any(String) }, attempts[0]])
   await expect(message).toHaveValue('')
-  await expect(draft).not.toHaveAttribute('href')
+  await expect(send).toBeDisabled()
+  await message.fill('An unsent suggestion')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(form).toBeHidden()
+  await expect(page.locator('#feedback-message')).toHaveValue('')
   await expect(page.locator('#feedback-help')).toBeEmpty()
 })
 
@@ -155,7 +194,8 @@ test('email login handles mistakes, reloads, password changes and sign-out', asy
   })
   await page.route('**/api/feedback', route => {
     if (route.request().headers().authorization !== 'Bearer ' + token) return route.fulfill({ status: 401, json: {} })
-    return route.fulfill({ json: { email: 'feedback@example.org' } })
+    if (route.request().method() !== 'POST') return route.abort()
+    return route.fulfill({ json: { sent: true } })
   })
   await page.goto('/requests.html')
   await page.getByLabel('Email', { exact: true }).fill(account.email)
@@ -167,9 +207,9 @@ test('email login handles mistakes, reloads, password changes and sign-out', asy
   await expect(page.getByText('No quote requests yet.')).toBeVisible()
   await page.reload()
   await expect(page.getByText('No quote requests yet.')).toBeVisible()
-  await page.getByRole('button', { name: 'Request a feature or change' }).click()
-  await expect(page.getByRole('dialog', { name: 'Website feedback' })).toBeVisible()
-  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByLabel('What would you like Sam to add or change?').fill('More materials')
+  await page.getByRole('button', { name: 'Send request' }).click()
+  await expect(page.getByText('Request sent to Sam.')).toBeVisible()
   await page.getByRole('button', { name: 'Change password' }).click()
   await page.getByLabel('New password').fill('different test password')
   await page.getByLabel('Confirm password').fill('not matching')

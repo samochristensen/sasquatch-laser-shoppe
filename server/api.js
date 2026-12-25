@@ -18,6 +18,41 @@ const quote = z.strictObject({
   notes: z.string().trim().max(1000),
 })
 const review = z.strictObject({ reference: z.string().regex(/^SL-[A-F0-9]{8}$/), reviewed: z.boolean() })
+const feedback = z.strictObject({
+  requestId: z.uuid(),
+  message: z.string().trim().min(1).max(750),
+})
+
+async function sendFeedback({ requestId, message }, feedbackEmail, resendKey) {
+  if (!z.email().safeParse(feedbackEmail).success || !resendKey) {
+    throw new ShopError('Website request delivery is not configured.', 503)
+  }
+  const unavailable = new ShopError('Could not confirm the email was sent. Please try again.', 502)
+  let response
+  try {
+    response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+      headers: {
+        Authorization: 'Bearer ' + resendKey,
+        'Content-Type': 'application/json',
+        'User-Agent': 'sasquatch-laser-shoppe/1.0',
+        'Idempotency-Key': 'shop-feedback/' + requestId,
+      },
+      body: JSON.stringify({
+        from: 'Sasquatch Laser Shoppe <sasquatch@christensen-solutions.com>',
+        to: [feedbackEmail],
+        reply_to: 'sasquatchlaser@gmail.com',
+        subject: 'Sasquatch Laser Shoppe feature or change request',
+        text: message,
+      }),
+    })
+  } catch { throw unavailable }
+  if (response.status === 429) throw new ShopError('Too many email requests. Please try again later.', 429)
+  if (!response.ok || !(await response.json().catch(() => null))?.id) throw unavailable
+  return { sent: true }
+}
 
 // These settings come from the host, never the sign-in form or token payload.
 export function inboxAuth(env) {
@@ -70,7 +105,7 @@ async function verifyAdmin(token, auth, adminKey) {
   }
 }
 
-export async function api(store, { method, path, offset, authorization, body, auth, adminKey, feedbackEmail, mcp }) {
+export async function api(store, { method, path, offset, authorization, body, auth, adminKey, feedbackEmail, resendKey, mcp }) {
   const token = authorization?.match(/^Bearer (\S+)$/)?.[1] ?? ''
   function linkKey() {
     if (!z.uuid().safeParse(token).success) throw new ShopError('Check the private link from your agent.', 401)
@@ -84,12 +119,7 @@ export async function api(store, { method, path, offset, authorization, body, au
     case 'GET /cart': return store.cart(linkKey())
     case 'PATCH /cart': return store.update(linkKey(), edit.parse(body))
     case 'POST /quote': return store.request(linkKey(), quote.parse(body))
-    case 'GET /feedback': {
-      if (!z.email().safeParse(feedbackEmail).success) {
-        throw new ShopError('The email address for website requests is not configured.', 503)
-      }
-      return { email: feedbackEmail }
-    }
+    case 'POST /feedback': return sendFeedback(feedback.parse(body), feedbackEmail, resendKey)
     case 'GET /requests': return store.requests(z.coerce.number().int().nonnegative().parse(offset || 0))
     case 'PATCH /requests': {
       const { reference, reviewed } = review.parse(body)

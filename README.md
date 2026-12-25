@@ -64,7 +64,7 @@ All dimensions are millimeters. The engraving area sits at the center of the bla
 
 Open [Quote requests](https://sasquatchlaser.com/requests.html) to review the submitted designs and contact details, download SVGs, reply with your email app and mark requests reviewed. Check the inbox regularly. The shop sends no automatic quote notifications.
 
-After sign-in, choose **Request a feature or change** to suggest a website update to Sam. **Open email** prepares a draft with just the message you typed. Send it in your email app, or use **Copy message** and the address shown. The draft stays in the page while you refresh the quote list and clears on sign-out.
+The **Quote mailbox** marks unreviewed quotes as **New**. Use **Feature or change request** below the mailbox to suggest a website update. **Send request** emails Sam directly. Only the typed message is included, up to 750 characters. If sending fails, the message stays in the form for a retry. Signing out clears the form.
 
 For email sign-in, provision one confirmed user in Supabase Auth with the custom Auth role `sasquatch_inbox`. Keep that role unmapped in Postgres. Do not create a database role of that name or grant it to the authenticator. The shop uses only the Auth API. Supabase data and private storage requests using this identity must fail, including after a session refresh. The shop's database, requests and artwork stay separate. Supabase project administration, Auth configuration and quotas are shared.
 
@@ -75,11 +75,14 @@ Configure the following runtime settings on the worker. Keep them separate from 
 | `SHOP_AUTH_REF` | Supabase project reference |
 | `SHOP_AUTH_PUBLISHABLE_KEY` | Browser-safe `sb_publishable_` key. Never use an admin key here. |
 | `SHOP_OWNER_ID` | UUID of the single authorized, confirmed Auth user. Keep this setting server-side. |
-| `SHOP_FEEDBACK_EMAIL` | Sam’s email address for website requests. Set it on the worker or in `.env.local` for Node and Vite. Only the signed-in owner can retrieve it. Leaving it unset disables feedback without blocking quotes. |
+| `SHOP_FEEDBACK_EMAIL` | Sam’s address, the only recipient for website requests. |
+| `SHOP_RESEND_API_KEY` | Private Resend key with sending access limited to `christensen-solutions.com`. Keep it in the worker’s secret settings. |
+
+The owner-only `POST /api/feedback` endpoint uses [Resend](https://resend.com/docs/api-reference/emails/send-email) with a fixed sender (`sasquatch@christensen-solutions.com`) and the shop’s public address for replies. The browser reuses a [request ID](https://resend.com/docs/dashboard/emails/idempotency-keys) when retrying an unchanged message. The shop stores no feedback history. Both email settings are server-only. Leave the key unset for local development to prevent real delivery. The quote mailbox works independently.
 
 Deploy the service and storefront together. The browser signs in directly with Supabase and keeps the session in the current tab. The service asks Supabase to verify the user and checks the configured ID before every inbox read or change. A partial configuration locks the inbox. No sign-up, invitation or automated password reset is offered. The owner can **Change password** after signing in. For a lost password, manage that account from Supabase Auth.
 
-For local development without Supabase, leave all three settings unset. Node accepts an independent `SHOP_ADMIN_KEY` of at least 24 characters. Save `SHOP_ADMIN_KEY=` followed by the output of `openssl rand -hex 32` in the ignored `.env.local` file. The local worker test uses `SASQUATCH_ADMIN_KEY` on loopback only. A configured Supabase login always disables key access.
+For local development without Supabase, leave all three sign-in settings unset. Node accepts an independent `SHOP_ADMIN_KEY` of at least 24 characters. Save `SHOP_ADMIN_KEY=` followed by the output of `openssl rand -hex 32` in the ignored `.env.local` file. The local worker test uses `SASQUATCH_ADMIN_KEY` on loopback only. A configured Supabase login always disables key access.
 
 Production uses a dedicated D1 database. Local Node stores data in `.shop-data/shop.sqlite`. Treat preview and cart links as secrets. A preview link can view a design. A cart link allows editing until the quote is requested. The browser remembers the most recent cart key locally. The cart API omits customer contact details. Unsubmitted drafts expire after 24 hours and unsent carts after 30 days of inactivity. The hosted worker deletes expired records on the next preview. Node cleans up at startup and hourly. Sent requests, including contact details, remain until the shop removes them.
 
@@ -103,6 +106,7 @@ To run the full site, deploy this repository on a Node host with a persistent di
 | `HOST`, `PORT` | Defaults are `127.0.0.1` and `3000`. Set `HOST=0.0.0.0` when required by the hosting platform. |
 | `SHOP_DB` | Persistent SQLite file outside web roots, e.g. `/data/shop.sqlite`. Back up using SQLite-aware tooling. |
 | `SHOP_AUTH_REF`, `SHOP_AUTH_PUBLISHABLE_KEY`, `SHOP_OWNER_ID` | Supabase settings described above. |
+| `SHOP_FEEDBACK_EMAIL`, `SHOP_RESEND_API_KEY` | Website request delivery settings described above. |
 
 To keep the existing Pages storefront, host the complete Node service on a second origin and set the GitHub Actions repository variable `VITE_STUDIO_URL` to the full hosted studio URL, e.g. `https://studio.example.com/studio.html`. Rebuild Pages. The portfolio links will open that studio, which handles its own API, MCP and private links. Verify a test request reaches the inbox before announcing the service.
 

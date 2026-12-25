@@ -73,7 +73,8 @@ export async function serveShop(req, env) {
     const data = await api(store, {
       method: req.method, path: path.slice(4), offset: url.searchParams.get('offset'),
       authorization: req.headers.get('authorization'), body: await body(req),
-      auth: inboxAuth(env), feedbackEmail: env.SHOP_FEEDBACK_EMAIL, mcp: service + '/mcp',
+      auth: inboxAuth(env), mcp: service + '/mcp',
+      feedbackEmail: env.SHOP_FEEDBACK_EMAIL, resendKey: env.SHOP_RESEND_API_KEY,
       adminKey: url.hostname === '127.0.0.1' ? env.SASQUATCH_ADMIN_KEY : undefined,
     })
     return Response.json(data, { headers })

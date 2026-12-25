@@ -134,17 +134,26 @@ textarea::placeholder { color: #747165 }
 .password-field #key { padding-right: 72px }
 #show-password { position: absolute; right: 0; inset-block: 0; padding-inline: 16px }
 #change { margin-left: auto }
-#feedback label { font-weight: 650 }
-#feedback-message { font-size: 16px; margin: 10px 0 18px }
-#feedback-draft { text-decoration: none; gap: 9px }
-#feedback-draft[aria-disabled=true] { opacity: .55; pointer-events: none }
-#feedback-copy:disabled { cursor: default; text-decoration: none }
-#feedback-help { min-height: 3.1em }
 #change-password .button { margin-top: 20px; width: 100% }
 #login-status:empty { margin: 0 }
-#inbox .actions { margin-block: 12px 22px }
-.request { margin-bottom: 24px }
+.requests-page:has(#inbox:not([hidden]) #quotes:not([hidden])) { max-width: 960px }
+#quotes .panel { margin-top: 20px; padding-block: 24px }
+#quotes .subhead { display: flex; gap: 12px; align-items: center; margin: 0 auto 0 0 }
+#quotes .subhead .icon { width: 25px; height: 25px; stroke: #995014 }
+.mailbox-head { gap: 6px 16px; border-bottom: 1px solid var(--line); padding-bottom: 12px }
+#requests { padding-top: 18px }
+#feedback label { margin-top: 16px; font-weight: 500; font-size: 16px }
+#feedback-message { font-size: 16px; min-height: 96px; margin: 0 0 16px }
+#feedback .actions { margin: 0; gap: 10px 16px; flex-direction: row; align-items: center }
+#feedback .button { margin: 0; width: auto; min-height: 46px; gap: 9px; padding: 0 18px }
+#feedback .button:disabled { cursor: default }
+#feedback-help { margin: 0; font-size: 15px; font-weight: 650 }
+.request + .request { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 24px }
+.request .customer { display: block; margin-top: 10px }
 .request-head { display: flex; align-items: center; gap: 20px; flex-wrap: wrap }
+.request-head h3 { margin: 0 }
+.new-quote { font: 700 14px "DM Sans", sans-serif; color: #673908; background: #ffe1ba; border-radius: 5px; padding: 3px 7px; margin-left: 10px; vertical-align: middle }
+.request-head:has(:checked) .new-quote { display: none }
 .request-head label { margin-left: auto; font-weight: 650 }
 .request-head input { accent-color: var(--forest) }
 .request .item { grid-template-columns: minmax(120px, 200px) 1fr }
@@ -202,6 +211,10 @@ textarea::placeholder { color: #747165 }
   .item-actions { gap: 10px; margin-top: 7px }
   .request-head { gap: 10px }
   .request-head label { margin-left: 0 }
+  #quotes .panel { padding-block: 18px }
+  #quotes .subhead { gap: 8px }
+  #quotes .subhead .icon { width: 21px; height: 21px }
+  #feedback .button { width: 100% }
   .panel { padding: 22px 16px }
 }
 @media (max-width: 374px) {

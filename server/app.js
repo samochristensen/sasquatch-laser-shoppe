@@ -10,6 +10,7 @@ export function createShop({
   adminKey = process.env.SHOP_ADMIN_KEY,
   auth = inboxAuth(process.env),
   feedbackEmail = process.env.SHOP_FEEDBACK_EMAIL,
+  resendKey = process.env.SHOP_RESEND_API_KEY,
   publicOrigin = process.env.PUBLIC_ORIGIN,
 } = {}) {
   const store = openStore(file)
@@ -40,7 +41,7 @@ export function createShop({
   app.use('/api', async (req, res) => {
     res.json(await api(store, {
       method: req.method, path: req.path, offset: req.query.offset,
-      authorization: req.get('authorization'), body: req.body, auth, adminKey, feedbackEmail,
+      authorization: req.get('authorization'), body: req.body, auth, adminKey, feedbackEmail, resendKey,
       mcp: res.locals.origin + '/mcp',
     }))
   })

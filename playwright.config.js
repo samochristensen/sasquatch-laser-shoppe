@@ -14,7 +14,7 @@ export default defineConfig({
     env: {
       HOST: '127.0.0.1', PORT: '4174', PUBLIC_ORIGIN: '',
       SHOP_DB: ':memory:', SHOP_ADMIN_KEY: 'playwright-private-inbox-key',
-      SHOP_FEEDBACK_EMAIL: 'feedback@example.org',
+      SHOP_FEEDBACK_EMAIL: 'feedback@example.org', SHOP_RESEND_API_KEY: '',
     },
     url: baseURL,
   },

@@ -5,7 +5,8 @@ import { inboxAuth } from './server/api.js'
 function mountShop(server) {
   const config = loadEnv(server.config.mode, server.config.envDir, 'SHOP_')
   const shop = createShop({
-    adminKey: config.SHOP_ADMIN_KEY, auth: inboxAuth(config), feedbackEmail: config.SHOP_FEEDBACK_EMAIL,
+    adminKey: config.SHOP_ADMIN_KEY, auth: inboxAuth(config),
+    feedbackEmail: config.SHOP_FEEDBACK_EMAIL, resendKey: config.SHOP_RESEND_API_KEY,
   })
   server.middlewares.use(shop.middleware)
   server.httpServer?.once('close', shop.close)

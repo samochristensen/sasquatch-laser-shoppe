@@ -10,7 +10,11 @@ export default defineConfig({
     viewport: { width: 1366, height: 870 },
   },
   webServer: {
-    command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4174 --strictPort',
+    command: 'npm run build && npm start',
+    env: {
+      HOST: '127.0.0.1', PORT: '4174', PUBLIC_ORIGIN: '',
+      SHOP_DB: ':memory:', SHOP_ADMIN_KEY: 'playwright-private-inbox-key',
+    },
     url: baseURL,
   },
 })

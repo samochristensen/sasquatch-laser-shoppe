@@ -6,3 +6,8 @@ playwright-report/
 *.local
 /sasquatch-laser-shoppe.zip
 /docs/artwork.md
+
+.shop-data/
+.env
+.env.*
+.shop-service.local/

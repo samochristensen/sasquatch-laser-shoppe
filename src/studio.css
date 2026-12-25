@@ -1,0 +1,183 @@
+:root { --line: #d2cbbb; --muted: #5d5b51; --forest: #212922 }
+body { min-height: 100dvh; display: flex; flex-direction: column }
+footer { margin-top: auto; font-size: 15px }
+button:disabled, select:disabled { opacity: .65; cursor: wait }
+.header-cta { gap: 9px }
+.header-cta .icon { width: 20px }
+#count { min-width: 22px; padding: 3px; background: var(--ink); font-size: 12px; line-height: 16px; color: var(--paper); border-radius: 50px }
+.studio { padding-block: clamp(32px, 3.5vw, 60px) clamp(55px, 6vw, 100px); outline: none }
+h1 { font-size: clamp(50px, 5vw, 80px); letter-spacing: -.015em; mask-image: url('./ink.svg') }
+h2 { font-size: 34px }
+h3 { margin: 18px 0 5px; font-size: 20px; letter-spacing: -.03em }
+p { line-height: 1.55 }
+p a, dialog a { text-decoration: underline; text-underline-offset: 3px }
+.underlink { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; min-height: 40px; font-size: 15px }
+.underlink:hover { text-decoration-thickness: 2px }
+.small { color: var(--muted); font-size: 14px; margin-top: 12px }
+.centered { text-align: center }
+.intro { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: clamp(24px, 2.4vw, 38px) }
+.intro p { color: var(--muted); font-size: clamp(16px, 1.3vw, 20px); margin-top: 10px }
+.intro .underlink { flex-shrink: 0; margin-bottom: -6px }
+.workbench { display: grid; grid-template-columns: 1.48fr 1fr; gap: clamp(30px, 4vw, 70px); align-items: start }
+.workbench > * { min-width: 0 }
+.stage, .thumbnail, #large {
+  background-color: var(--forest);
+  background-image: radial-gradient(#fff2 .85px, transparent 1px), radial-gradient(ellipse at 50% 30%, #394536, transparent 85%);
+  background-size: 18px 18px, cover;
+  color: var(--paper);
+}
+.stage { border-radius: 15px; padding: 15px 24px; display: grid; grid-template-rows: auto 1fr auto; align-items: center; align-self: stretch; min-height: min(39vw, 550px) }
+.stage-head, .stage-tools, .stage-tools label, .stage-label { display: flex; align-items: center; gap: 10px }
+.stage-head, .stage-tools { justify-content: space-between }
+.stage-label { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .16em }
+.stage-label::before { content: ''; width: 8px; height: 8px; background: var(--gold); border-radius: 50% }
+.zoom { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #fff6; border-radius: 7px; margin-right: -5px }
+.zoom:hover { background: #fff1 }
+.stage-tools, .stage-tools .underlink { font-size: 14px; font-weight: 600 }
+.stage-tools label { cursor: pointer; min-height: 42px }
+#guide { appearance: none; margin: 0; width: 34px; height: 20px; background: #ffffff45; border-radius: 100px; cursor: pointer }
+#guide::before { content: ""; display: block; border-radius: 50%; background: white; margin: 3px; height: 14px; width: 14px; transition: translate .15s }
+#guide:checked { background: var(--gold) }
+#guide:checked::before { translate: 14px; background: var(--ink) }
+.mockup { display: block; filter: drop-shadow(0 9px 8px #0607067a); width: 100%; overflow: hidden }
+.guide { display: none }
+.wood-grain { mix-blend-mode: soft-light }
+.guides .guide { display: block }
+.subhead { font: 750 21px/1.25 "DM Sans", sans-serif; letter-spacing: -.04em; text-transform: none; margin: 0 0 14px }
+#pieces, #materials { display: grid; gap: 10px; margin-bottom: 24px }
+#pieces { grid-template-columns: repeat(3, 1fr) }
+#materials { grid-template-columns: 1fr 1fr }
+.config button[aria-pressed] { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; font-weight: 650; border-radius: 8px; border: 1px solid #c9c3b6; background: #fff5; padding: 5px; line-height: 1.25 }
+#pieces button { flex-direction: column; min-height: 96px; position: relative }
+#pieces .icon { width: 36px; height: 36px; stroke-width: 1.7 }
+#materials button { min-height: 50px }
+.config button[aria-pressed]:hover { border-color: var(--ink) }
+.config button[aria-pressed=true] { background: #f9e7cc; border-color: #a25b18; box-shadow: inset 0 0 0 1px #a25b18 }
+#pieces button[aria-pressed=true]::after { content: '✓'; position: absolute; top: 6px; right: 6px; width: 18px; line-height: 18px; font-weight: 800; font-size: 12px; border-radius: 50%; background: var(--ink); color: white }
+.swatch { width: 25px; height: 25px; border-radius: 50%; box-shadow: inset 0 0 0 1px #22170030; background: repeating-linear-gradient(165deg,#fff2 0 1px,#54371119 1px 3px,transparent 3px 6px),#ecbb7b }
+.walnut { background-color: #804b31 }
+.stainless { background: linear-gradient(125deg,#777,#fff,#82817f) }
+.brass { background: linear-gradient(125deg,#a27020,#fae198,#b78639) }
+.specs { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--line); margin: 22px 0 0; padding: 17px 0 }
+.specs div + div { padding-left: 20px; border-left: 1px solid var(--line) }
+dt { font-size: 13px; color: var(--muted); font-weight: 600 }
+dd { margin: 4px 0 0; font-weight: 750; font-size: 18px }
+.limits { font-size: 14px; margin-bottom: 12px }
+.limits summary { cursor: pointer; padding: 14px 0; font-weight: 700 }
+.limits span { font-weight: 500; margin-left: 5px; color: var(--muted) }
+.limits p { color: var(--muted) }
+#connect, .panel .button { width: 100% }
+#connect { font-size: 17px; min-height: 56px }
+#connect .icon:last-child { margin-left: auto }
+#availability { font-size: 13px }
+dialog[open] { display: block; width: min(540px, 92%); padding: 36px; overflow-wrap: anywhere }
+dialog h2 { margin: 0 24px 16px 0 }
+dialog ol { padding-left: 20px; line-height: 1.55 }
+dialog li { padding-left: 5px; margin-block: 14px }
+dialog h3 { font-size: 18px }
+dialog p, dialog li { font-size: 15px; color: #424239 }
+dialog .button { min-height: 44px; padding: 0 15px; font-size: 14px; flex-shrink: 0 }
+.copy-row { display: flex; align-items: center; gap: 8px; margin-top: 12px }
+.copy-status:not(:empty) { position: sticky; bottom: 0; background: var(--forest); color: white; padding: 8px; margin-top: 10px; text-align: center; border-radius: 5px }
+#reference img { max-height: 60dvh; margin: 24px auto 12px }
+#reference p { text-align: center }
+#large { width: min(1000px, 96vw); padding: 45px 10px 25px }
+#large .close { color: var(--ink) }
+#large .mockup { max-height: 76dvh }
+input:not([type=checkbox]), textarea, select { color-scheme: light; color: var(--ink); background: #fffdf9; border: 1px solid #bfb9ac; padding: 11px; min-width: 0; width: 100%; border-radius: 6px }
+textarea { margin: 10px 0; font-size: 15px; display: block }
+textarea::placeholder { color: #747165 }
+#endpoint { font-family: monospace; font-size: 14px; margin: 0; word-break: break-all }
+#endpoint, #prompt { field-sizing: content; min-height: 0; resize: none }
+.back { margin-bottom: 10px }
+#content, #inbox, .login { margin-top: 30px; overflow-wrap: anywhere }
+.proof .stage { display: block; min-height: 0; cursor: zoom-in }
+.proof h2 { margin-bottom: 12px }
+.proof p { margin-top: 8px }
+.panel { padding: clamp(24px, 2.5vw, 40px); background: #fffcf5; border: 1px solid var(--line); border-radius: 12px }
+.panel .button { margin-top: 20px }
+.empty { text-align: center; padding-block: 60px }
+.empty p, .receipt p { margin: 15px auto; max-width: 540px }
+.empty .button { width: fit-content }
+.item { display: grid; grid-template-columns: minmax(140px, 35%) 1fr; align-items: center; gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--line) }
+.items .item:first-child { padding-top: 0 }
+.item h3 { margin: 0 0 6px; font-size: 22px }
+.item .small { margin: 2px 0 }
+.item-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-size: 14px }
+.item select { width: auto; padding: 7px; margin-left: 4px }
+.thumbnail { cursor: zoom-in; border-radius: 9px; padding-block: 10px }
+.cart .underlink { margin-top: 10px }
+.cart .item-actions .underlink { margin: 0 }
+.cart textarea { margin: 0 }
+.receipt { margin-bottom: 24px; text-align: center }
+.receipt a { margin-inline: 10px }
+.error, #warning { color: #972914; font-weight: 650 }
+.error:not(:empty), #warning:not(:empty) { margin-top: 16px }
+.login { max-width: 460px }
+.login label { margin-top: 0 }
+#inbox .actions { margin-block: 12px 22px }
+.request { margin-bottom: 24px }
+.request-head { display: flex; align-items: center; gap: 20px; flex-wrap: wrap }
+.request-head label { margin-left: auto; font-weight: 650 }
+.request-head input { accent-color: var(--forest) }
+.request .item { grid-template-columns: minmax(120px, 200px) 1fr }
+.notes { white-space: pre-wrap }
+@media (max-width: 1100px) {
+  .workbench { grid-template-columns: 1.25fr 1fr; gap: 28px }
+  .config button[aria-pressed] { font-size: 14px }
+  .stage { padding: 12px 16px }
+  #pieces, #materials { gap: 7px }
+  .item { gap: 16px }
+}
+@media (max-width: 860px) {
+  .workbench { grid-template-columns: 100%; gap: 26px }
+  .studio { max-width: 660px }
+  #model { max-width: 480px; width: 100%; margin: auto }
+  .intro { align-items: start }
+  .intro .underlink { margin-top: 6px }
+  .intro p { max-width: 420px }
+  .stage { min-height: 0 }
+  #pieces button { min-height: 82px }
+  .proof .stage { max-height: 380px }
+  .proof .mockup { max-height: 330px }
+}
+@media (max-width: 600px) {
+  .intro { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 }
+  .intro > div { display: contents }
+  .intro p { grid-column: 1/-1; grid-row: 2; font-size: 15px; margin-top: 10px }
+  .intro .underlink { margin: 0; font-size: 13px; gap: 4px }
+  .intro .icon { width: 16px }
+  h1 { font-size: clamp(34px, 9.5vw, 50px) }
+  h2 { font-size: 29px }
+  .studio { padding-top: 25px }
+  .intro { margin-bottom: 18px }
+  .stage { padding: 7px 14px 6px; border-radius: 10px }
+  .stage-label { font-size: 10px }
+  .stage-tools, .stage-tools .underlink { font-size: 13px }
+  .stage-tools label { gap: 7px }
+  .zoom { border: none }
+  .subhead { font-size: 19px; margin-bottom: 10px }
+  .config button[aria-pressed] { gap: 6px; font-size: clamp(12px, 3.4vw, 15px) }
+  #pieces button { padding-inline: 2px }
+  #pieces .icon { width: 31px; height: 31px }
+  #pieces button[aria-pressed=true]::after { width: 14px; line-height: 14px; font-size: 10px; top: 4px; right: 4px }
+  #pieces, #materials { margin-bottom: 18px }
+  #connect { font-size: 16px; min-height: 50px }
+  .specs { margin-top: 12px }
+  dd { font-size: 16px }
+  dialog[open] { padding: 28px 20px }
+  .copy-row { display: grid; justify-items: start }
+  #endpoint { font-size: clamp(12px, 3.6vw, 14px) }
+  .item, .request .item { grid-template-columns: minmax(84px, 30%) 1fr; align-items: start; gap: 13px }
+  .item h3 { font-size: 18px }
+  .item p, .item .small, .item .underlink { font-size: 13px }
+  .item-actions { gap: 10px; margin-top: 7px }
+  .request-head { gap: 10px }
+  .request-head label { margin-left: 0 }
+  .panel { padding: 22px 16px }
+}
+@media (max-width: 374px) {
+  .stage-tools, .stage-tools .underlink { font-size: 12px }
+  .intro .icon { display: none }
+  .header-cta .icon { display: block }
+}

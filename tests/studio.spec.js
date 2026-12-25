@@ -1,0 +1,188 @@
+import { test, expect } from '@playwright/test'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { openStore } from '../server/store.js'
+
+const adminKey = 'playwright-private-inbox-key'
+const auth = key => ({ Authorization: 'Bearer ' + key })
+const sample = {
+  title: 'K & T <pine>', product: 'cutting_board', material: 'maple', quantity: 1,
+  artwork: [
+    { type: 'text', text: 'K & T <pine>', x: 130, y: 110, width: 160, size: 20 },
+    { type: 'line', points: [[60, 80], [110, 30], [140, 65], [160, 50], [200, 80]], stroke: 3 },
+  ],
+}
+
+async function connect(baseURL) {
+  const client = new Client({ name: 'test-shopper', version: '1' })
+  await client.connect(new StreamableHTTPClientTransport(new URL('/mcp', baseURL)))
+  return client
+}
+
+async function tool(client, name, args, error = false) {
+  const result = await client.callTool({ name, arguments: args })
+  expect(!!result.isError, result.content[0].text).toBe(error)
+  return error ? result.content[0].text : result.structuredContent
+}
+
+test('studio setup retains material and offers the running endpoint on mobile', async ({ page, baseURL }) => {
+  const errors = []
+  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copied = text } } })
+  })
+  await page.goto('/')
+  await page.locator('.studio-link').click()
+  await expect(page.locator('#connect')).toBeEnabled()
+  for (const width of [320, 390, 768, 960, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+  await page.setViewportSize({ width: 320, height: 720 })
+  const necklace = page.getByRole('button', { name: 'Necklace' })
+  await necklace.click()
+  await page.getByRole('button', { name: 'Brass' }).click()
+  await necklace.click()
+  await page.reload()
+  await expect(page.locator('#materials [aria-pressed=true]')).toHaveText('Brass')
+  await page.locator('#guide').check()
+  await expect(page.locator('#model .guide')).toBeVisible()
+  await page.locator('#connect').click()
+  await page.getByText('Copy URL').click()
+  expect(await page.evaluate(() => window.copied)).toBe(baseURL + '/mcp')
+  await page.getByText('Copy prompt').click()
+  expect(await page.evaluate(() => window.copied)).toContain('brass necklace')
+  expect(await page.evaluate(() => window.copied)).toContain('explicit approval')
+  expect(errors).toEqual([])
+})
+
+test('MCP discovery and example artwork for each product; reject unapproved, changed and invalid designs', async ({ baseURL, request }) => {
+  const client = await connect(baseURL)
+  try {
+    const { tools } = await client.listTools()
+    expect(tools.map(t => t.name)).toEqual(['get_constraints', 'preview_design', 'submit_design'])
+    const catalog = await tool(client, 'get_constraints', {})
+    expect(catalog.products.map(p => p.laser)).toEqual(['CO2', 'fiber', 'fiber'])
+    for (const p of catalog.products) {
+      const spec = await tool(client, 'get_constraints', { product: p.id })
+      expect(spec.products).toEqual([p])
+      expect((await request.get(p.reference)).ok()).toBe(true)
+      await tool(client, 'preview_design', { ...sample, product: p.id, material: p.materials[0], artwork: spec.examples })
+    }
+    for (const changes of [
+      { product: 'hat' }, { material: 'brass' }, { quantity: 0 }, { artwork: [] },
+      { artwork: [{ ...sample.artwork[0], size: 4 }] },
+      { artwork: [{ ...sample.artwork[1], stroke: 0.39 }] },
+      { artwork: [{ type: 'circle', x: 10, y: 10, radius: 10, stroke: 1 }] },
+      { artwork: [{ type: 'line', points: [[0, 1], [5, 5]], stroke: 1 }] },
+      { artwork: [{ type: 'svg', content: '<svg/>' }] },
+    ]) await tool(client, 'preview_design', { ...sample, ...changes }, true)
+    const { draftId, previewUrl } = await tool(client, 'preview_design', sample)
+    expect(previewUrl).not.toContain(draftId)
+    for (const args of [{ draftId }, { draftId, confirmed: false }, { draftId, confirmed: true, quantity: 2 },
+      { draftId: previewUrl.split('=')[1], confirmed: true }]) {
+      await tool(client, 'submit_design', args, true)
+    }
+    const submit = { draftId, confirmed: true }
+    const result = await tool(client, 'submit_design', submit)
+    expect(await tool(client, 'submit_design', submit)).toEqual(result)
+    const conflict = await tool(client, 'submit_design', { ...submit, cartKey: randomUUID() }, true)
+    expect(conflict).not.toContain(result.cartKey)
+    const cart = await request.get('/api/cart', { headers: auth(result.cartKey) })
+    expect((await cart.json()).items).toHaveLength(1)
+    expect((await request.get('/api/cart')).status()).toBe(401)
+    expect((await request.get('/api/cart', { headers: auth(randomUUID()) })).status()).toBe(404)
+    expect((await request.get('/mcp')).status()).toBe(405)
+    expect((await request.post('/mcp', { headers: { Origin: 'https://other.example' }, data: {} })).status()).toBe(403)
+  } finally {
+    await client.close()
+  }
+})
+
+test('customer approves a preview, edits a shared cart, recovers a stale form and sends Tyler a locked request', async ({ page, baseURL, request }) => {
+  const client = await connect(baseURL)
+  const first = await tool(client, 'preview_design', sample)
+  await page.goto(first.previewUrl)
+  await expect(page.getByText('Ready for review')).toBeVisible()
+  await expect(page.locator('.proof text')).toHaveText('K & T <pine>')
+  const { cartKey, cartUrl } = await tool(client, 'submit_design', { draftId: first.draftId, confirmed: true })
+  const second = await tool(client, 'preview_design', {
+    ...sample, product: 'earrings', title: 'Rings', material: 'brass', artwork: [{ type: 'circle', x: 5, y: 5, radius: 4, stroke: 0.2 }],
+  })
+  await tool(client, 'submit_design', { draftId: second.draftId, confirmed: true, cartKey })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(cartUrl)
+  await expect(page.locator('.item')).toHaveCount(2)
+  await page.getByRole('button', { name: 'Remove Rings' }).click()
+  await expect(page.locator('.item')).toHaveCount(1)
+  await page.locator('#name').fill('Kai')
+  await page.locator('#email').fill('kai@example.org')
+  await page.locator('#notes').fill('By June if possible')
+  await page.locator('.header-cta').click()
+  await expect(page).toHaveURL(cartUrl)
+  const another = await page.context().newPage()
+  await another.goto(cartUrl)
+  await another.locator('.item select').selectOption('3')
+  await expect(another.locator('.item .description p').first()).toContainText('3 boards')
+  await another.close()
+  await page.getByRole('button', { name: 'Send quote request' }).click()
+  await expect(page.locator('#warning')).toContainText('cart changed')
+  await expect(page.locator('#notes')).toHaveValue('By June if possible')
+  await expect(page.locator('.item select')).toHaveValue('3')
+  await page.getByRole('button', { name: 'Send quote request' }).click()
+  await expect(page.locator('#page-title')).toHaveText('Quote requested')
+  await expect(page.locator('#warning')).toBeEmpty()
+  const reference = (await page.locator('.receipt h2').textContent()).match(/SL-[0-9A-F]+/)[0]
+  await page.reload()
+  await expect(page.locator('.receipt')).toContainText(reference)
+  await expect(page.locator('form')).toHaveCount(0)
+  const state = await (await request.get('/api/cart', { headers: auth(cartKey) })).json()
+  expect(state).not.toHaveProperty('customer')
+  expect((await request.patch('/api/cart', {
+    headers: auth(cartKey), data: { revision: state.revision, proof: state.items[0].proof, quantity: 0 },
+  })).status()).toBe(409)
+  const last = await tool(client, 'preview_design', sample)
+  await tool(client, 'submit_design', { draftId: last.draftId, confirmed: true, cartKey }, true)
+  await client.close()
+  expect((await request.get('/api/requests', { headers: auth(cartKey) })).status()).toBe(401)
+  await page.goto('/requests.html')
+  await page.locator('#key').fill(adminKey)
+  await page.getByText('Open inbox').click()
+  await expect(page.locator('.request')).toContainText(reference)
+  await expect(page.locator('.request')).toContainText('kai@example.org')
+  await expect(page.locator('.request')).toContainText('3 boards')
+  const download = await page.getByText('Download SVG').getAttribute('href')
+  expect(decodeURIComponent(download)).toContain('K &amp; T &lt;pine&gt;')
+  await Promise.all([page.waitForResponse(r => r.request().method() === 'PATCH'), page.getByLabel('Reviewed').check()])
+  await page.locator('#refresh').click()
+  await expect(page.getByLabel('Reviewed')).toBeChecked()
+  await page.getByText('Sign out').click()
+  await expect(page.locator('.request')).toHaveCount(0)
+})
+
+test('draft, cart and submitted artwork survive SQLite restarts', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'shop-test-'))
+  const file = join(dir, 'shop.sqlite')
+  let store = openStore(file)
+  try {
+    const { id, proof } = store.preview(sample)
+    store.close()
+    store = openStore(file)
+    expect(store.proof(proof).design).toEqual(sample)
+    const key = store.submit(id)
+    store.close()
+    store = openStore(file)
+    const { revision } = store.cart(key)
+    const { reference } = store.request(key, { revision, name: 'Ty', email: 'ty@example.org', notes: '' })
+    store.close()
+    store = openStore(file)
+    expect(store.requests(0)[0]).toMatchObject({ reference, items: [{ ...sample, proof }] })
+  } finally {
+    store.close()
+    rmSync(dir, { recursive: true })
+  }
+})

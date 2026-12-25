@@ -1,18 +1,89 @@
 # Sasquatch Laser Shoppe
 
-Tyler Morrison’s custom engraving portfolio. The site is static. Contact links open a phone or email app. The inquiry form prepares an email that the visitor can edit, attach photos to and send. Visitors can also copy their message. No form submissions, payment details or visitor photos are stored by the site.
+Tyler Morrison’s engraving portfolio and agent-assisted Design Studio. The original contact form still prepares an email locally. The studio service saves artwork, private carts and quote requests. Tyler handles pricing and payment directly.
+
+## Live shop
+
+- [Open Design Studio](https://sasquatchlaser.com/studio.html) to choose a product and copy a starter prompt.
+- Connect an agent using Streamable HTTP at `https://sasquatch-laser-shoppe.sam858.chatgpt.site/design/mcp`. No API key is needed.
+- [Open the quote inbox](https://sasquatchlaser.com/requests.html) with the private production key. Keep that key out of agent settings, chat and GitHub.
 
 ## Work locally
 
-Use Node 22.12+ and npm. Run `npm ci`, then `npm run dev`. The local address appears in the terminal.
+Use Node 22.13+ (24 recommended) and npm. Run `npm ci`, then `npm run dev`. Open the printed address and choose **Design Studio**. The same server handles the website, MCP and cart API.
 
-- `npm run build` generates the publishable site in `dist/`.
-- `npm run preview` serves the last build.
-- `npm test` builds and tests the site in a separate local preview using installed Google Chrome. The tests check the gallery, inquiry paths, mobile layout and the actual QR destinations without sending email.
+- `npm run build` generates the static files in `dist/`.
+- `npm run preview` serves the last build with the shop API locally.
+- `npm start` serves the built site and service on `http://127.0.0.1:3000` by default.
+- `npm test` builds and tests in installed Google Chrome with a separate in-memory shop. It checks the original site and QR codes, the official MCP client, mobile setup, approvals, private carts, conflicting edits, quotes and owner access. A temporary database tests restarts. No email is sent.
+
+## Design with an agent
+
+1. Open `/studio.html`, choose a piece and material, and select **Connect your agent**. Copy the server URL into an MCP client that supports Streamable HTTP. A local URL works with an agent on that machine. A hosted agent needs a reachable HTTPS service.
+2. Copy the starter prompt into the chat and describe the idea. The customer’s agent draws the design. Studio samples are illustrations.
+3. Review the private preview and confirm in chat. The agent adds the approved version to a cart and returns a private link. To group several pieces, ask it to reuse the cart in the same conversation.
+4. Open the cart link, adjust quantities and send the quote request. This locks the cart and puts the request in Tyler’s inbox. There is no automatic email, charge or production order.
+
+### MCP tools
+
+Use the URL shown in the studio. Local development serves `/mcp`, for example `http://127.0.0.1:3000/mcp` after `npm start`. Production uses the full HTTPS endpoint above.
+
+| Tool | Purpose |
+| --- | --- |
+| `get_constraints` | Omit `product` for all three or select `cutting_board`, `earrings` or `necklace`. Returns supported materials, laser, blank, usable area, minimum sizes, geometry rules and shop references. |
+| `preview_design` | Send `product`, `material`, `title`, `quantity` and `artwork`. Returns a private preview URL and separate draft ID. A revision gets a new ID. |
+| `submit_design` | Pass the approved `draftId` and `confirmed: true`. Supply a previous `cartKey` only for that same customer. Retrying a draft is idempotent. Returns the private cart URL and key. |
+
+The agent is responsible for obtaining explicit approval. The service checks the confirmation flag and binds it to an immutable draft. It cannot read the chat. Customers separately authorize the quote on the website.
+
+Example `preview_design` arguments for a pair of matching earrings
+
+```json
+{
+  "product": "earrings",
+  "material": "brass",
+  "title": "Mountain monogram",
+  "quantity": 1,
+  "artwork": [
+    { "type": "circle", "x": 5, "y": 5, "radius": 4.6, "stroke": 0.2 },
+    { "type": "line", "points": [[2, 4.5], [4.5, 2], [6, 3.5], [7, 3], [8, 4.5]], "stroke": 0.25 },
+    { "type": "text", "text": "M", "x": 5, "y": 6.5, "size": 2.5, "width": 3 }
+  ]
+}
+```
+
+All dimensions are millimeters. The engraving area sits at the center of the blank. Coordinates start at its upper left. Each design holds up to 80 marks in a 64 KB request. A cart holds up to 20 designs of 1–25 units each. Earrings count as pairs.
+
+**Provisional limits** live in [src/design.js](src/design.js). Verify blanks, materials, dimensions and minimum features with Tyler before production. The service checks declared geometry and generates SVG from validated primitives. The SVG is artwork for review. Text uses live fonts, so verify glyphs and convert to paths in the shop’s design software before manufacturing.
+
+## Tyler’s inbox and storage
+
+The hosted worker uses the Sites runtime secret `SASQUATCH_ADMIN_KEY`. To rotate it, update the secret and republish the worker. Local Node uses a separate `SHOP_ADMIN_KEY` of at least 24 characters. For local use, save `SHOP_ADMIN_KEY=` followed by the output of `openssl rand -hex 32` in the ignored `.env.local` file before starting the server. Keep the file private.
+
+At `/requests.html`, enter the key to view contact details and notes, download SVGs, reply with your email app and mark requests reviewed. The inbox stays locked if the key is missing or too short. Check it regularly. The site keeps the sign-in key in memory for the current tab.
+
+Production uses a dedicated D1 database. Local Node stores data in `.shop-data/shop.sqlite`. Treat preview and cart links as secrets. A preview link can view a design. A cart link allows editing until the quote is requested. The browser remembers the most recent cart key locally. The cart API omits customer contact details. Unsubmitted drafts expire after 24 hours and unsent carts after 30 days of inactivity. The hosted worker deletes expired records on the next preview. Node cleans up at startup and hourly. Sent requests, including contact details, remain until the shop removes them.
 
 ## Publish
 
-Push to `main` to build and publish [sasquatchlaser.com](https://sasquatchlaser.com/) with GitHub Actions. The [Pages workflow](.github/workflows/pages.yml) runs `npm ci` and `npm run build` and publishes only `dist/`. The custom domain is set in the repository’s Pages settings. Squarespace manages DNS.
+The [Pages workflow](.github/workflows/pages.yml) publishes `dist/` to [sasquatchlaser.com](https://sasquatchlaser.com/) on pushes to `main`. The repository variable `VITE_SHOP_SERVICE` is `https://sasquatch-laser-shoppe.sam858.chatgpt.site/design`. It is public. Keep `VITE_STUDIO_URL` unset so all proof, cart and inbox pages stay on the shop domain.
+
+The [design service](https://sasquatch-laser-shoppe.sam858.chatgpt.site) runs separately on Sites. Its source repository owns the worker entry point, hosting manifest, D1 migrations and deployment history. A Pages push only updates the storefront. For backend releases, update the existing Sites project `appgprj_6b2e9ff5aedc8191ae72b38b523979d3` with the matching `server/{edge,d1,api,design,mcp}.js` and `src/design.js` from this repository. The worker routes `/design/*` and `/mcp` to `serveShop`. Keep the D1 binding `DB`. [The initial schema](server/d1-schema.sql) is a reference copy of the first migration. Apply future schema changes as new Sites migrations.
+
+After a worker deployment run `node scripts/check-service.js https://sasquatch-laser-shoppe.sam858.chatgpt.site/design`. The check uses an isolated test design, verifies the approval gate and cart, then removes the item. It sends no live quote.
+
+### Alternative Node hosting
+
+To run the full site, deploy this repository on a Node host with a persistent disk. Use one instance, run `npm ci && npm run build` and launch `npm start`. Serve from the domain root behind HTTPS, preserve the public Host header and forward `/mcp`, `/api/*` and the site to the same process. Configure these runtime variables on the host.
+
+| Variable | Value |
+| --- | --- |
+| `PUBLIC_ORIGIN` | Exact public origin, e.g. `https://studio.example.com`. Defaults to local loopback origins only. |
+| `HOST`, `PORT` | Defaults are `127.0.0.1` and `3000`. Set `HOST=0.0.0.0` when required by the hosting platform. |
+| `SHOP_DB` | Persistent SQLite file outside web roots, e.g. `/data/shop.sqlite`. Back up using SQLite-aware tooling. |
+| `SHOP_ADMIN_KEY` | Server secret for the inbox. Keep this out of the frontend build. |
+
+To keep the existing Pages storefront, host the complete Node service on a second origin and set the GitHub Actions repository variable `VITE_STUDIO_URL` to the full hosted studio URL, e.g. `https://studio.example.com/studio.html`. Rebuild Pages. The portfolio links will open that studio, which handles its own API, MCP and private links. Verify a test request reaches the inbox before announcing the service.
 
 The contact details and original product photos come from the January 2025 guide. Prices were left out. The large images are illustrations, including the event scene and gallery previews. The project dialogs and memorial section identify the original photos.
 

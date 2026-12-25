@@ -1,0 +1,84 @@
+// Hosted runs remove the temporary item, leaving an empty expiring cart.
+// Only the local test environment receives a quote.
+import assert from 'node:assert/strict'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+
+const service = process.argv[2]
+const domain = 'https://sasquatchlaser.com'
+const local = new URL(service).hostname === '127.0.0.1'
+
+async function api(path, key, method = 'GET', body, expected = 200) {
+  const headers = { Origin: domain }
+  if (key) headers.Authorization = 'Bearer ' + key
+  if (body) headers['Content-Type'] = 'application/json'
+  const response = await fetch(service + '/api/' + path, { headers, method, body: JSON.stringify(body) })
+  assert.equal(response.status, expected, path + ' returned HTTP ' + response.status)
+  assert.equal(response.headers.get('access-control-allow-origin'), domain)
+  return response.json()
+}
+
+const { mcp } = await api('studio')
+assert.equal(mcp, service + '/mcp')
+assert.equal((await fetch(mcp, { headers: { Origin: 'https://other.example' } })).status, 403)
+const options = await fetch(service + '/api/cart', {
+  method: 'OPTIONS', headers: { Origin: domain, 'Access-Control-Request-Method': 'PATCH',
+    'Access-Control-Request-Headers': 'authorization, content-type' },
+})
+assert.ok(options.ok)
+assert.match(options.headers.get('access-control-allow-methods'), /PATCH/)
+await api('requests', null, 'GET', undefined, 401)
+const client = new Client({ name: 'shop-deployment-check', version: '1.0.0' })
+async function tool(name, args, error = false) {
+  const response = await client.callTool({ name, arguments: args })
+  assert.equal(!!response.isError, error, name + ' unexpected result' + (response.isError ? ': ' + response.content[0].text : ''))
+  return response.structuredContent
+}
+await client.connect(new StreamableHTTPClientTransport(new URL(mcp)))
+try {
+  const tools = (await client.listTools()).tools.map(t => t.name)
+  assert.deepEqual(tools, ['get_constraints', 'preview_design', 'submit_design'])
+  const limits = await tool('get_constraints', {})
+  assert.equal(limits.provisional, true)
+  assert.deepEqual(limits.products.map(p => p.laser), ['CO2', 'fiber', 'fiber'])
+  assert.ok(limits.products.every(p => p.reference.startsWith(domain + '/images/')))
+  console.log('MCP connected. Three tools and provisional limits for all three products verified.')
+  const sample = { product: 'earrings', material: 'brass', title: 'Deployment check', quantity: 1, artwork: limits.examples }
+  const { draftId, previewUrl } = await tool('preview_design', sample)
+  assert.ok(previewUrl.startsWith(domain + '/studio.html#proof='))
+  const proof = previewUrl.split('=')[1]
+  assert.deepEqual((await api('proof', proof)).design, sample)
+  await tool('submit_design', { draftId, confirmed: false }, true)
+  const submit = () => tool('submit_design', { draftId, confirmed: true })
+  const [a, b] = await Promise.all([submit(), submit()])
+  assert.equal(a.cartKey, b.cartKey)
+  const key = a.cartKey
+  assert.equal(a.cartUrl, domain + '/studio.html#cart=' + key)
+  const cart = await api('cart', key)
+  assert.equal(cart.items.length, 1)
+  const edit = { revision: cart.revision, proof, quantity: 2 }
+  const changed = await api('cart', key, 'PATCH', edit)
+  assert.equal(changed.items[0].quantity, 2)
+  await api('cart', key, 'PATCH', edit, 409)
+  console.log('Preview, approval, concurrent retries, saved cart and stale edit rejection verified.')
+  if (local) {
+    const owner = 'playwright-private-inbox-key'
+    const receipt = await api('quote', key, 'POST', {
+      revision: changed.revision, name: 'Local test', email: 'test@example.org', notes: 'Test',
+    })
+    assert.match(receipt.reference, /^SL-/)
+    assert.ok(!receipt.customer)
+    const requests = await api('requests', owner)
+    assert.equal(requests[0].reference, receipt.reference)
+    assert.equal(requests[0].items[0].quantity, 2)
+    await api('requests', owner, 'PATCH', { reference: receipt.reference, reviewed: true })
+    assert.equal((await api('requests', owner))[0].reviewed, true)
+    console.log('Local quote, private inbox and review verified.')
+  } else {
+    const empty = await api('cart', key, 'PATCH', { revision: changed.revision, proof, quantity: 0 })
+    assert.equal(empty.items.length, 0)
+    console.log('Test item removed. No quote sent.')
+  }
+} finally {
+  await client.close()
+}

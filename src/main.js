@@ -3,7 +3,9 @@ import { projects, keepsakes } from './projects.js'
 const $ = selector => document.querySelector(selector)
 const menu = $('.menu')
 const navigation = $('#navigation')
-const navLinks = [...navigation.querySelectorAll('a')]
+const navLinks = [...navigation.querySelectorAll('a[href^="#"]')]
+const studio = import.meta.env.VITE_STUDIO_URL || './studio.html'
+for (const link of document.querySelectorAll('a[href="./studio.html"]')) link.href = studio
 const gallery = $('.projects')
 const filters = [...document.querySelectorAll('[data-filter]')]
 const dialog = $('#project')
@@ -85,6 +87,9 @@ function openProject(project) {
   const link = $('#project a')
   link.dataset.inquiry = project.type
   link.dataset.piece = project.title
+  const custom = $('#project .design-project')
+  custom.hidden = !['board', 'pendants'].includes(project.id)
+  custom.href = studio + (project.id === 'pendants' ? '#necklace' : '')
   dialog.showModal()
 }
 $('.close').addEventListener('click', () => dialog.close())

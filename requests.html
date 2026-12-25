@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex">
+    <title>Quote requests | Sasquatch Laser Shoppe</title>
+    <link rel="icon" href="images/mark.png">
+    <link rel="stylesheet" href="./src/style.css">
+    <link rel="stylesheet" href="./src/studio.css">
+    <script type="module" src="./src/requests.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./" aria-label="Sasquatch Laser Shoppe home">
+          <img src="images/mark.png" alt="" width="60" height="60">
+          <span>Sasquatch <small>Laser Shoppe</small></span>
+        </a>
+        <button id="signout" class="underlink" hidden>Sign out</button>
+      </div>
+    </header>
+    <main class="wrap studio">
+      <h1>Quote requests</h1>
+      <p id="warning" role="alert"></p>
+      <form class="panel login">
+        <label for="key">Shop key</label>
+        <input id="key" type="password" required autocomplete="current-password">
+        <button class="button gold">Open inbox</button>
+      </form>
+      <section id="inbox" hidden>
+        <p>Check fit, text and line weights before production. Contact each customer directly to confirm their quote and payment.</p>
+        <div class="actions">
+          <button id="refresh" class="underlink">Refresh</button>
+          <button id="prev" class="underlink">← Newer</button>
+          <button id="next" class="underlink">Older →</button>
+        </div>
+        <div id="requests"></div>
+      </section>
+    </main>
+    <dialog id="large" aria-label="Enlarged design preview"><div></div></dialog>
+  </body>
+</html>

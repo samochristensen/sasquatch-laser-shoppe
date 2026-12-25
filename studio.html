@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#131411">
+    <meta name="referrer" content="no-referrer">
+    <title>Design Studio | Sasquatch Laser Shoppe</title>
+    <link rel="icon" href="images/mark.png">
+    <link rel="stylesheet" href="./src/style.css">
+    <link rel="stylesheet" href="./src/studio.css">
+    <script type="module" src="./src/studio.js"></script>
+  </head>
+  <body>
+    <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="cart-icon" viewBox="0 0 24 24"><path d="M2 3h3l3 13h12l2-9H6"/><circle cx="10" cy="20" r="1"/><circle cx="19" cy="20" r="1"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="link" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 2-3 3a4 4 0 0 0 6 6l4-4a4 4 0 0 0 0-6m1 3 3-3a4 4 0 1 0-6-6L9 8a4 4 0 0 0 0 6"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+      <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.3Q12 12.5 12 14m0 3h.01"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+      <symbol id="cutting_board" viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="22" rx="4"/><path d="M8 12v8M17 9l-4 14m10-14-4 14"/></symbol>
+      <symbol id="earrings" viewBox="0 0 32 32"><path d="M10 14c1-3-3-4-3-7a3 3 0 1 1 6 0m9 7c1-3-3-4-3-7a3 3 0 1 1 6 0"/><circle cx="10" cy="20" r="6"/><circle cx="22" cy="20" r="6"/></symbol>
+      <symbol id="necklace" viewBox="0 0 32 32"><path d="M4 4q2 10 12 13Q26 14 28 4"/><circle cx="16" cy="23" r="6"/><path d="m16 21 1 2-1 2-1-2Z"/></symbol>
+    </svg>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./" aria-label="Sasquatch Laser Shoppe home">
+          <img src="images/mark.png" alt="" width="60" height="60">
+          <span>Sasquatch <small>Laser Shoppe</small></span>
+        </a>
+        <nav aria-label="Main">
+          <a href="./">Home</a>
+          <a href="./#work">Our Work</a>
+          <a class="studio-link" href="#studio" aria-current="page">Design Studio</a>
+          <a href="./#contact">Get in Touch</a>
+        </nav>
+        <a class="button header-cta gold" href="#cart"><svg class="icon" aria-hidden="true"><use href="#cart-icon"/></svg>Cart <span id="count">0</span></a>
+      </div>
+    </header>
+
+    <main class="wrap studio" id="main" tabindex="-1">
+      <noscript>Enable JavaScript to preview a design, or email sasquatchlaser@gmail.com.</noscript>
+      <section id="explore" hidden>
+        <div class="intro">
+          <div>
+            <h1>Design Studio</h1>
+            <p>Choose a piece, then create a custom engraving with your AI agent.</p>
+          </div>
+          <button class="underlink" data-dialog="help"><svg class="icon" aria-hidden="true"><use href="#info"/></svg>How it works</button>
+        </div>
+        <div class="workbench">
+          <div class="stage">
+            <div class="stage-head">
+              <span class="stage-label">Sample design</span>
+              <button class="zoom" aria-label="Enlarge sample design"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg></button>
+            </div>
+            <div id="model"></div>
+            <div class="stage-tools">
+              <label><input type="checkbox" id="guide" role="switch">Engraving area</label>
+              <button data-dialog="reference" class="underlink">Shop example ↗</button>
+            </div>
+          </div>
+          <div class="config">
+            <h2 class="subhead">Choose a piece</h2>
+            <div id="pieces" role="group" aria-label="Piece"></div>
+            <h2 class="subhead">Material</h2>
+            <div id="materials" role="group" aria-label="Material"></div>
+            <div id="specs"></div>
+            <button id="connect" class="button gold" data-dialog="setup" disabled>
+              <svg class="icon" aria-hidden="true"><use href="#link"/></svg>Connect your agent
+              <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
+            <p class="small centered" id="availability" role="status">Tyler quotes each piece and arranges payment separately.</p>
+          </div>
+        </div>
+      </section>
+      <section id="private" hidden>
+        <a class="underlink back" href="#studio">← Design Studio</a>
+        <h1 tabindex="-1" id="page-title"></h1>
+        <p role="alert" id="warning"></p>
+        <div id="content"></div>
+      </section>
+    </main>
+
+    <footer class="dark">
+      <div class="wrap">
+        <a href="./">← Back to shop</a>
+        <p>Handcrafted in Utah by Tyler Morrison</p>
+        <a class="text-link" href="./#contact">Get in Touch ↗</a>
+      </div>
+    </footer>
+
+    <dialog id="help" aria-labelledby="help-title">
+      <h2 id="help-title">How it works</h2>
+      <ol>
+        <li><strong>Connect your agent.</strong> Choose a piece and material. Add the shop’s MCP server in an AI app that supports Streamable HTTP.</li>
+        <li><strong>Create together.</strong> Paste the starter prompt and describe your idea. Your agent uses the shop’s laser limits to draw it and gives you a private preview.</li>
+        <li><strong>Confirm in chat.</strong> Ask for revisions or approve that preview. Your agent adds the approved design to a cart and shares the link with you.</li>
+        <li><strong>Ask for a quote.</strong> Open the cart link to set quantities and send Tyler your details. He’ll confirm pricing and arrange payment directly.</li>
+      </ol>
+      <p>Don’t have an agent? <a href="./#contact">Tell Tyler about your idea.</a></p>
+    </dialog>
+    <dialog id="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">Connect your agent</h2>
+      <h3>1. Add the shop’s MCP server</h3>
+      <p>In your agent’s MCP settings, add a <strong>Streamable HTTP</strong> server with this URL. No API key is needed.</p>
+      <div class="copy-row">
+        <textarea readonly rows="3" aria-label="MCP server URL" id="endpoint"></textarea>
+        <button class="button ink" data-copy="endpoint">Copy URL</button>
+      </div>
+      <p class="small" id="local" hidden>This local server works with an agent running on this computer.</p>
+      <h3>2. Start a conversation</h3>
+      <p>Paste this prompt into your agent and add your idea.</p>
+      <textarea id="prompt" rows="5" aria-label="Starter prompt" readonly></textarea>
+      <button class="button ink" data-copy="prompt">Copy prompt</button>
+      <h3>3. Review your preview</h3>
+      <p>Confirm the design in chat. Open the private cart link your agent returns to request a quote from Tyler.</p>
+      <p role="status" class="copy-status"></p>
+    </dialog>
+    <dialog id="reference" aria-labelledby="example-title">
+      <h2 id="example-title">Shop example</h2>
+      <img alt="">
+      <p></p>
+    </dialog>
+    <dialog id="large" aria-label="Enlarged design preview"><div></div></dialog>
+    <template id="quote-form">
+      <form class="panel">
+        <h2>Request a quote</h2>
+        <p class="small">Tyler will review your designs and email you about pricing and payment. There’s no charge today.</p>
+        <label for="name">Name</label>
+        <input id="name" name="name" autocomplete="name" required maxlength="100" pattern=".*\S.*">
+        <label for="email">Email</label>
+        <input id="email" name="email" autocomplete="email" type="email" required maxlength="254">
+        <label for="notes">Notes (optional)</label>
+        <textarea id="notes" name="notes" rows="3" maxlength="1000" placeholder="Timing, special requests, or questions"></textarea>
+        <p class="small">Sending shares these designs and contact details with Tyler and locks this cart.</p>
+        <button type="submit" class="button gold">Send quote request <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+        <p class="error" role="alert"></p>
+      </form>
+    </template>
+  </body>
+</html>

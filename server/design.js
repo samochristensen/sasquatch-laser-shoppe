@@ -57,7 +57,8 @@ export function constraints(origin, product) {
     units: 'mm',
     placement: 'The engraving area is centered on the front. Origin at its top left, +x right, +y down. Keep whole marks in bounds. Earrings repeat the same design on both pieces.',
     quantities: '1–25 per design, in pairs for earrings.',
-    marks: '1–80 marks, 64 KB total request limit. Text x,y is center, size is font size, width is total rendered length (at least 0.3 × size per character). Circle x,y is center. Lines join 2–100 [x,y] points. Include half the stroke on every side.',
+    marks: '1–80 marks, 64 KB total request limit. Text x,y is center, size is font size, width is total rendered length (at least 0.3 × size per character). Circle x,y is center. Lines join 2–100 [x,y] points. Repeat the first point at the end to close a line. Include half the stroke on every side.',
+    outlines: 'Lines and circles draw outlines only. Use a single clean outline for small shapes. Avoid stacking strokes to simulate a solid fill because it can leave tiny gaps.',
     examples: [
       { type: 'text', x: 5, y: 5, text: 'A', width: 3, size: 5 },
       { type: 'circle', x: 5, y: 5, radius: 4, stroke: 0.4 },

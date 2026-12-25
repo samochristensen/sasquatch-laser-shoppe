@@ -223,6 +223,38 @@ test('MCP discovery and example artwork for each product; reject unapproved, cha
   }
 })
 
+test('only the approved earring revision appears on both pieces of one saved pair', async ({ page, baseURL }) => {
+  const client = await connect(baseURL)
+  try {
+    const limits = await tool(client, 'get_constraints', { product: 'earrings' })
+    expect(limits.outlines).toContain('outlines only')
+    const pair = { product: 'earrings', material: 'stainless steel', title: 'North Star', quantity: 1 }
+    const first = await tool(client, 'preview_design', { ...pair, artwork: limits.examples })
+    const star = [[5, 1], [6, 4], [8, 5], [6, 6], [5, 9], [4, 6], [2, 5], [4, 4], [5, 1]]
+    const revision = await tool(client, 'preview_design', {
+      ...pair, artwork: [{ type: 'line', points: star, stroke: 0.4 }],
+    })
+    expect(revision.draftId).not.toBe(first.draftId)
+    await page.goto(revision.previewUrl)
+    await expect(page.getByText('Ready for review')).toBeVisible()
+    const approved = await page.locator('.proof .mockup svg polyline').evaluateAll(lines => lines.map(l => l.outerHTML))
+    expect(approved).toHaveLength(2)
+    expect(approved[0]).toBe(approved[1])
+    const { cartUrl } = await tool(client, 'submit_design', { draftId: revision.draftId, confirmed: true })
+    await page.goto(cartUrl)
+    await expect(page.locator('.item')).toHaveCount(1)
+    await expect(page.locator('.item')).toContainText('Earrings · Stainless steel · 1 pair')
+    const saved = await page.locator('.item .mockup svg polyline').evaluateAll(lines => lines.map(l => l.outerHTML))
+    expect(saved).toEqual(approved)
+    await page.goto(first.previewUrl)
+    await expect(page.getByText('Ready for review')).toBeVisible()
+    await page.goto(revision.previewUrl)
+    await expect(page.getByText('Added to cart')).toBeVisible()
+  } finally {
+    await client.close()
+  }
+})
+
 test('opening an agent cart updates studio and proof tabs without switching another open cart', async ({ page, context, baseURL }) => {
   const client = await connect(baseURL)
   try {

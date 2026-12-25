@@ -99,7 +99,7 @@ for (const [name, setupUrl, chatPath, parameter] of providers) {
       expect(setup.search).toBe('')
       expect(await page.evaluate(() => window.copied)).toBe('https://sasquatchlaser.com/mcp')
       await expect(page.locator('#agent-hint')).toContainText('Server URL copied')
-      await expect(page.locator('#agent-hint')).toContainText(name === 'Grok' ? 'New Connector' : 'No authentication')
+      await expect(page.locator('#agent-hint')).toContainText(name === 'Grok' ? 'Add a custom connector' : 'No authentication')
     }
     const startLabel = 'Start design in ' + name
     await expect(page.locator('#agents .gold')).toHaveAccessibleName(startLabel)
@@ -109,7 +109,15 @@ for (const [name, setupUrl, chatPath, parameter] of providers) {
     expect(prompt).toBe(await page.locator('#prompt').inputValue())
     expect(prompt).toContain('matching brass earrings')
     expect(prompt).toContain('https://sasquatchlaser.com/mcp')
+    expect(prompt).toContain('without web search')
+    if (name === 'ChatGPT') expect(prompt).toMatch(/^@Sasquatch Laser Shoppe /)
+    if (name === 'Grok') {
+      expect(prompt).toContain('+ → Connectors → Sasquatch Laser Shoppe')
+      await expect(page.locator('#agent-hint')).toContainText('+ → Connectors → Sasquatch Laser Shoppe')
+    }
     for (const phrase of ['get_constraints', 'preview_design', 'explicit approval', 'submit_design']) expect(prompt).toContain(phrase)
+    await page.getByRole('button', { name: 'Copy starter' }).click()
+    expect(await page.evaluate(() => window.copied)).toBe(prompt)
     await page.reload()
     await expect(page.locator('#agents .gold')).toHaveAccessibleName(startLabel)
     await page.getByRole('button', { name: 'Cutting board' }).click()
@@ -135,6 +143,21 @@ test('blocked clipboard offers the public URL and a recovery link for either con
   }
 })
 
+test('starter stays selectable when clipboard access is blocked', async ({ page, context }) => {
+  await context.route('https://**', route => route.fulfill({ body: 'existing draft' }))
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.goto('/studio.html#necklace')
+  const tab = page.waitForEvent('popup')
+  await page.getByRole('link', { name: 'Start design in ChatGPT' }).click()
+  await (await tab).close()
+  await page.getByRole('button', { name: 'Brass' }).click()
+  await page.getByRole('button', { name: 'Copy starter' }).click()
+  const prompt = page.getByRole('textbox', { name: 'Starter prompt' })
+  await expect(prompt).toBeFocused()
+  await expect(prompt).toHaveValue(/^@Sasquatch Laser Shoppe .*brass necklace/)
+  expect(await prompt.evaluate(el => el.selectionEnd - el.selectionStart)).toBe((await prompt.inputValue()).length)
+})
+
 test('current MCP discovery leads to working tools, private preview and approved cart', async ({ baseURL, request }) => {
   const client = new CurrentClient({ name: 'modern-client', version: '1' }, {
     versionNegotiation: { mode: { pin: '2026-07-28' } },
@@ -158,6 +181,9 @@ test('MCP discovery and example artwork for each product; reject unapproved, cha
   try {
     const { tools } = await client.listTools()
     expect(tools.map(t => t.name)).toEqual(['get_constraints', 'preview_design', 'submit_design'])
+    const preview = tools.find(t => t.name === 'preview_design').inputSchema
+    expect(JSON.stringify(preview)).not.toContain('\\\\p{C}')
+    expect(preview.properties.artwork.items.anyOf).toHaveLength(3)
     const catalog = await tool(client, 'get_constraints', {})
     expect(catalog.products.map(p => p.laser)).toEqual(['CO2', 'fiber', 'fiber'])
     for (const p of catalog.products) {
@@ -168,6 +194,7 @@ test('MCP discovery and example artwork for each product; reject unapproved, cha
     }
     for (const changes of [
       { product: 'hat' }, { material: 'brass' }, { quantity: 0 }, { artwork: [] },
+      { title: 'Line\nbreak' }, { artwork: [{ ...sample.artwork[0], text: 'a\u200Bb' }] },
       { artwork: [{ ...sample.artwork[0], size: 4 }] },
       { artwork: [{ ...sample.artwork[1], stroke: 0.39 }] },
       { artwork: [{ type: 'circle', x: 10, y: 10, radius: 10, stroke: 1 }] },
@@ -191,6 +218,34 @@ test('MCP discovery and example artwork for each product; reject unapproved, cha
     expect((await request.get('/api/cart', { headers: auth(randomUUID()) })).status()).toBe(404)
     expect((await request.get('/mcp')).status()).toBe(405)
     expect((await request.post('/mcp', { headers: { Origin: 'https://other.example' }, data: {} })).status()).toBe(403)
+  } finally {
+    await client.close()
+  }
+})
+
+test('opening an agent cart updates studio and proof tabs without switching another open cart', async ({ page, context, baseURL }) => {
+  const client = await connect(baseURL)
+  try {
+    await page.goto('/studio.html')
+    const proof = await context.newPage()
+    const first = await tool(client, 'preview_design', sample)
+    await proof.goto(first.previewUrl)
+    await expect(proof.getByText('Ready for review')).toBeVisible()
+    const cart = await context.newPage()
+    const a = await tool(client, 'submit_design', { draftId: first.draftId, confirmed: true })
+    await cart.goto(a.cartUrl)
+    await expect(proof.getByText('Added to cart')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Cart 1' })).toHaveJSProperty('href', a.cartUrl)
+    await cart.locator('#notes').fill('Keep this note with the first design')
+    const second = await tool(client, 'preview_design', { ...sample, title: 'Second design' })
+    const b = await tool(client, 'submit_design', { draftId: second.draftId, confirmed: true })
+    const other = await context.newPage()
+    await other.goto(b.cartUrl)
+    await expect(page.getByRole('link', { name: 'Cart 1' })).toHaveJSProperty('href', b.cartUrl)
+    await cart.bringToFront()
+    await expect(cart.locator('.header-cta')).toHaveJSProperty('href', a.cartUrl)
+    await expect(cart.locator('#notes')).toHaveValue('Keep this note with the first design')
+    await expect(cart.locator('.item h3')).toHaveText(sample.title)
   } finally {
     await client.close()
   }

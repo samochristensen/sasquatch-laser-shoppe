@@ -22,9 +22,9 @@ Use Node 22.13+ (24 recommended) and npm. Run `npm ci`, then `npm run dev`. Open
 
 1. Choose a piece and material in the studio. The first time, select **Set up** beside your agent and confirm the connection. Account and workspace permissions may affect availability.
    - Claude fills in the server details. Choose **Continue** → **Confirm and add** → **Connect**.
-   - [ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) opens Plugins. Choose **Add** → **Add custom MCP server**, enter Sasquatch Laser Shoppe, paste the copied URL and choose **No authentication**.
-   - [Grok](https://docs.grok.com/grok/connectors) opens Connectors. Choose **New Connector** → **Custom**, paste the copied URL and choose no authentication if asked.
-2. Return to the studio and select **Start design** beside your agent. Add your idea to the starter message. Use **Manual setup** for another agent or if the message is blank. The customer’s agent draws the design. Studio samples are illustrations.
+   - [ChatGPT](https://chatgpt.com/plugins) opens Plugins. Choose **Add** → **Add custom MCP server**, enter Sasquatch Laser Shoppe, paste the copied URL and choose **No authentication**. Review the notice, then choose **Create as a plugin** → **Connect**.
+   - [Grok](https://grok.com/connectors) opens Connectors. Choose **Add a custom connector**, enter Sasquatch Laser Shoppe, paste the Server URL, leave headers blank and choose **Add MCP**.
+2. Return to the studio and select **Start design** beside your agent. Send the starter. In Grok, choose **+** → **Connectors** → **Sasquatch Laser Shoppe** when sending your idea. If ChatGPT opens a saved draft, use **Copy starter** in the studio and paste it in a new chat. You can also choose **Try in chat** in the installed plugin. Use **Manual setup** for another agent. The customer’s agent draws the design. Studio samples are illustrations.
 3. Review the private preview and confirm in chat. The agent adds the approved version to a cart and returns a private link. To group several pieces, ask it to reuse the cart in the same conversation.
 4. Open the cart link, adjust quantities and send the quote request. This locks the cart and puts the request in Tyler’s inbox. There is no automatic email, charge or production order.
 

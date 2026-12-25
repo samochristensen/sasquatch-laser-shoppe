@@ -3,11 +3,16 @@ import { products, area } from '../src/design.js'
 
 export const productId = z.enum(Object.keys(products))
 export const quantity = z.int().min(1).max(25)
-const label = z.string().trim().min(1).max(64).regex(/^[^\p{C}]+$/u, 'Use a single line of printable text')
+// Keep Unicode property escapes in server validation. Some MCP clients compile
+// advertised JSON Schema patterns with a regex engine that rejects \p{C}.
+const label = z.string().trim().min(1).max(64)
+  .refine(value => /^[^\p{C}]+$/u.test(value), 'Use a single line of printable text')
+  .describe('A single line of printable text.')
 const coordinate = z.number().min(0).max(300)
 const length = coordinate.positive()
 const center = { x: coordinate, y: coordinate }
-const mark = z.discriminatedUnion('type', [
+// The literal types keep the shapes exclusive while publishing a portable anyOf.
+const mark = z.union([
   z.strictObject({ type: z.literal('text'), ...center, text: label, width: length, size: length }),
   z.strictObject({ type: z.literal('circle'), ...center, radius: length, stroke: length }),
   z.strictObject({ type: z.literal('line'), points: z.array(z.array(coordinate).length(2)).min(2).max(100), stroke: length }),

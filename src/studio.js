@@ -5,8 +5,10 @@ import { $, api, specs, summary, designCard, enlarge } from './shop.js'
 const content = $('#content')
 const explore = $('#explore')
 const saved = 'sasquatch.cart'
-let cartKey
-try { cartKey = localStorage.getItem(saved) } catch { /* Private links still work without storage. */ }
+function latestCartKey(fallback) {
+  try { return localStorage.getItem(saved) } catch { return fallback }
+}
+let cartKey = latestCartKey()
 let currentCart
 let selected = { product: 'cutting_board', material: 'maple' }
 let routeId = 0
@@ -24,11 +26,13 @@ const agents = [
   },
   {
     id: 'chatgpt', name: 'ChatGPT', setup: 'https://chatgpt.com/plugins', chat: 'https://chatgpt.com/?prompt=',
-    steps: 'In ChatGPT, choose Add → Add custom MCP server. Name it Sasquatch Laser Shoppe, paste the URL and select No authentication.',
+    steps: 'Choose Add → Add custom MCP server. Enter Sasquatch Laser Shoppe, paste the URL and select No authentication. Review the notice, then Create as a plugin → Connect.',
+    startHint: 'Send the starter in ChatGPT. Seeing an old draft? Copy the starter here and paste it in a new chat.',
   },
   {
     id: 'grok', name: 'Grok', setup: 'https://grok.com/connectors', chat: 'https://grok.com/?q=',
-    steps: 'In Grok, choose New Connector → Custom. Paste the URL, name it Sasquatch Laser Shoppe and choose no authentication if asked.',
+    steps: 'Choose Add a custom connector. Enter Sasquatch Laser Shoppe, paste the Server URL, leave headers blank and choose Add MCP.',
+    startHint: 'In Grok, send the starter. Choose + → Connectors → Sasquatch Laser Shoppe and send your idea.',
   },
 ]
 $('#manual-claude').href = claudeSetup.href
@@ -36,6 +40,7 @@ $('#public-endpoint').value = publicMcp
 $('#public-endpoint').onclick = event => event.target.select()
 const hint = $('#agent-hint')
 let lastAction = 0
+let activeAgent
 
 function suggestStart(id) {
   // A click is a preference, never evidence that the provider finished connecting.
@@ -48,6 +53,7 @@ async function setupAgent(agent, event) {
   const action = ++lastAction
   suggestStart(agent.id)
   $('#agent-recovery').hidden = true
+  $('#copy-starter').hidden = true
   hint.textContent = agent.steps
   if (agent.id === 'claude') return
   // Start the clipboard write during the original click, before the new tab gets focus.
@@ -79,9 +85,12 @@ for (const agent of agents) {
   setup.onclick = event => setupAgent(agent, event)
   row.querySelector('.start').onclick = () => {
     ++lastAction
+    activeAgent = agent
+    $('#prompt').value = agent.message
     suggestStart(agent.id)
     $('#agent-recovery').hidden = true
-    hint.textContent = 'Add your idea in ' + agent.name + '. If your message is blank, open Manual setup and copy the starter prompt.'
+    hint.textContent = agent.startHint || 'Add your idea in Claude. If the message is blank, copy the starter here.'
+    $('#copy-starter').hidden = false
     try { localStorage.setItem('sasquatch.agent', agent.id) } catch { /* Optional preference. */ }
   }
   $('#agent-list').append(row)
@@ -117,9 +126,30 @@ function select(product, material) {
   $('#reference img').alt = p.caption
   $('#reference p').textContent = p.caption
   const piece = `${product === 'earrings' ? 'a pair of matching' : 'a'} ${material} ${p.name.toLowerCase()}`
-  const prompt = `Help me design ${piece} with Sasquatch Laser Shoppe. Use get_constraints for ${product} and ask about my idea. Draw the artwork yourself and show me the private preview_design link. Make any revisions I request. Wait for my explicit approval of the exact preview before submit_design, then share my private cart link. If the tools are unavailable, first help me connect to ${publicMcp} with no authentication.`
-  $('#prompt').value = prompt
-  for (const agent of agents) $('#' + agent.id + '-start').href = agent.chat + encodeURIComponent(prompt)
+  const prompt = `Help me design ${piece}. Use the Sasquatch Laser Shoppe connector only, without web search. Call get_constraints for ${product} and ask about my idea. Draw the artwork yourself and share the private preview_design link. Wait for my explicit approval of that preview before submit_design and share my private cart link. If the tools are unavailable, ask me to `
+  const connect = `connect to ${publicMcp} with no authentication.`
+  const standard = prompt + 'select the shop in this chat or ' + connect
+  for (const agent of agents) {
+    let message = standard
+    if (agent.id === 'chatgpt') message = '@Sasquatch Laser Shoppe ' + message
+    if (agent.id === 'grok') message = prompt + 'choose + → Connectors → Sasquatch Laser Shoppe in this chat and send my idea. If missing, ' + connect
+    agent.message = message
+    $('#' + agent.id + '-start').href = agent.chat + encodeURIComponent(message)
+  }
+  $('#prompt').value = activeAgent?.message || standard
+}
+
+$('#copy-starter').onclick = async () => {
+  const action = ++lastAction
+  try {
+    await navigator.clipboard.writeText($('#prompt').value)
+    if (action === lastAction) hint.textContent = 'Starter copied. Paste it in a new chat and add your idea.'
+  } catch {
+    if (action !== lastAction) return
+    $('#setup').showModal()
+    $('#prompt').select()
+    $('.copy-status').textContent = 'Copy the selected starter manually.'
+  }
 }
 
 for (const [id, p] of Object.entries(products)) {
@@ -175,15 +205,44 @@ agentEndpoint().then(mcp => {
   $('#availability').innerHTML = 'You can still explore samples or <a href="./#contact">ask Tyler about a design</a>.'
 })
 
-function remember(key, cart) {
+function displayCart(key, cart) {
   cartKey = key
   currentCart = cart
+  $('#count').textContent = cart?.reference ? 0 : cart?.items.length || 0
+  $('.header-cta').href = key ? '#cart=' + key : '#cart'
+}
+
+function remember(key, cart) {
+  displayCart(key, cart)
   try {
     if (key) localStorage.setItem(saved, key)
     else localStorage.removeItem(saved)
   } catch { /* Keep the link in the address bar. */ }
-  $('#count').textContent = cart?.reference ? 0 : cart?.items.length || 0
-  $('.header-cta').href = key ? '#cart=' + key : '#cart'
+}
+
+// Agent links open in another tab. Only the cart itself should select a saved
+// cart. Background reads must never replace an open cart or its quote fields.
+let lastRefresh = 0
+async function refreshStudio() {
+  const [page, token] = location.hash.slice(1).split('=')
+  if (page === 'cart') return
+  const id = routeId
+  const refresh = ++lastRefresh
+  const current = () => id === routeId && refresh === lastRefresh
+  const key = latestCartKey(cartKey)
+  if (key !== cartKey) displayCart(key, null)
+  if (page === 'proof' && $('#pending-proof')) {
+    api('proof', token).then(data => {
+      if (current() && data.submitted) proofView(data)
+    }).catch(() => { /* Keep the last preview on a transient failure. */ })
+  }
+  if (!key) return
+  try {
+    const cart = await api('cart', key)
+    if (current()) displayCart(key, cart)
+  } catch (error) {
+    if (current() && error.status === 404 && key === latestCartKey(cartKey)) remember(null, null)
+  }
 }
 
 function proofView({ design, submitted }) {
@@ -193,12 +252,13 @@ function proofView({ design, submitted }) {
       <h2></h2>
       <p>${summary(design)}</p>
       ${specs(design)}
-      <h3>${submitted ? 'Added to cart' : 'Ready for review'}</h3>
+      <h3 aria-live="polite">${submitted ? 'Added to cart' : 'Ready for review'}</h3>
       <p>${submitted ? 'Open the private cart link from your agent to review the request.' :
         'Check the spelling, layout and material. Tell your agent to revise the design or confirm this preview in chat to add it to your cart.'}</p>
       <p class="small">Illustrative preview. Tyler checks the final artwork and arranges payment separately.</p>
     </div>`
   content.querySelector('h2').textContent = design.title
+  if (!submitted) content.querySelector('h3').id = 'pending-proof'
   content.querySelector('button').onclick = () => enlarge(design)
 }
 
@@ -309,23 +369,21 @@ async function route() {
   }
   window.scrollTo({ top: 0, behavior: 'instant' })
   try {
-    if (page === 'proof') {
-      if (cartKey) {
-        api('cart', cartKey).then(cart => {
-          if (id === routeId) remember(cartKey, cart)
-        }).catch(() => { /* A missing cart doesn't invalidate a proof. */ })
+    if (page !== 'cart') {
+      refreshStudio()
+      if (page === 'proof') {
+        const data = await api('proof', token)
+        if (id === routeId) proofView(data)
       }
-      const data = await api('proof', token)
-      if (id === routeId) proofView(data)
       return
     }
     if (key || token !== undefined) {
       const cart = await api('cart', key)
       if (id !== routeId) return
       remember(key, cart)
-      if (page === 'cart' && !token) history.replaceState(null, '', '#cart=' + key)
+      if (!token) history.replaceState(null, '', '#cart=' + key)
     }
-    if (page === 'cart') cartView()
+    cartView()
   } catch (error) {
     if (id !== routeId) return
     if (page !== 'proof' && key === cartKey && error.status === 404) remember(null, null)
@@ -339,4 +397,10 @@ $('.skip').onclick = event => {
   $('#main').focus()
 }
 window.addEventListener('hashchange', route)
+window.addEventListener('storage', event => {
+  if (event.key === saved) refreshStudio()
+})
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshStudio()
+})
 route()

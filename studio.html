@@ -74,6 +74,7 @@
               </div>
               <div id="agent-list"></div>
               <p id="agent-hint" class="small" role="status">Set up once. Claude fills in the URL. For ChatGPT and Grok, paste the URL we copy into the custom connector form and choose no authentication.</p>
+              <button id="copy-starter" class="underlink" hidden>Copy starter</button>
               <div id="agent-recovery" hidden>
                 <input readonly id="public-endpoint" aria-label="Public shop server URL">
                 <a id="continue-setup" class="underlink" target="_blank" rel="noopener noreferrer"></a>
@@ -119,8 +120,8 @@
       </div>
       <p class="small" id="local" hidden>This local server works with an agent running on this computer.</p>
       <ul class="setup-steps">
-        <li><a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">ChatGPT Plugins ↗</a> → Add → Add custom MCP server</li>
-        <li><a href="https://grok.com/connectors" target="_blank" rel="noopener noreferrer">Grok Connectors ↗</a> → New Connector → Custom</li>
+        <li><a href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">ChatGPT Plugins ↗</a> → Add → Add custom MCP server → Create as a plugin → Connect</li>
+        <li><a href="https://grok.com/connectors" target="_blank" rel="noopener noreferrer">Grok Connectors ↗</a> → Add a custom connector → Add MCP. Leave headers blank. In chat, choose + → Connectors → Sasquatch Laser Shoppe.</li>
         <li><a id="manual-claude" target="_blank" rel="noopener noreferrer">Claude ↗</a> → Continue → Confirm and add → Connect</li>
       </ul>
       <h3>Start designing</h3>

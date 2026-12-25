@@ -28,6 +28,7 @@ jobs:
         env:
           VITE_STUDIO_URL: ${{ vars.VITE_STUDIO_URL }}
           VITE_SHOP_SERVICE: ${{ vars.VITE_SHOP_SERVICE }}
+          VITE_MCP_URL: https://sasquatchlaser.com/mcp
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

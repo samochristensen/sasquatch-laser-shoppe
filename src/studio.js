@@ -109,7 +109,7 @@ for (const button of document.querySelectorAll('[data-copy]')) {
 }
 
 async function agentEndpoint() {
-  // Only deployments that route MCP themselves set this. Pages needs the service URL.
+  // Hosted builds advertise the public connector even when their cart API is elsewhere.
   const endpoint = import.meta.env.VITE_MCP_URL
   if (endpoint) return new URL(endpoint, location.origin).href
   return (await api('studio')).mcp
